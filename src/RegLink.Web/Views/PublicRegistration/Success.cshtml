@@ -1,0 +1,79 @@
+@model RegLink.Web.Models.PublicSuccessViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Registration Confirmed - @Model.RegistrationCode</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/public-reg.css" asp-append-version="true" />
+</head>
+<body class="reg-body" data-clear-draft="true">
+    <header class="hero-stage">
+        <div class="hero-inner">
+            <div class="hero-topbar">
+                <span class="hero-brand">
+                    <span class="hero-brand-badge"><img class="hero-brand-img" src="~/images/sk-solutions-icon.png" alt="SK Solutions" /></span>
+                    <span class="hero-brand-text">
+                        <span class="hero-brand-name">CricEntry</span>
+                        <span class="hero-brand-sub">by SK Solutions</span>
+                    </span>
+                </span>
+                <span class="live-pill">CONFIRMED</span>
+            </div>
+            <h1 class="hero-tournament">@Model.TournamentName</h1>
+            <p class="hero-link-title">@Model.LinkTitle</p>
+        </div>
+    </header>
+
+    <main class="reg-main">
+        <section class="reg-card success-stage delay-1">
+            <span class="confetti-dot c1" aria-hidden="true"></span>
+            <span class="confetti-dot c2" aria-hidden="true"></span>
+            <span class="confetti-dot c3" aria-hidden="true"></span>
+            <span class="confetti-dot c4" aria-hidden="true"></span>
+            <span class="confetti-dot c5" aria-hidden="true"></span>
+            <span class="confetti-dot c6" aria-hidden="true"></span>
+
+            <svg class="check-svg" viewBox="0 0 80 80" aria-hidden="true">
+                <circle class="check-circle" cx="40" cy="40" r="34" />
+                <path class="check-mark" d="M24 41 L35 52 L56 29" />
+            </svg>
+
+            <h2 class="section-title">Registration Successful!</h2>
+            <p class="details-text">Your player entry has been submitted to the organiser for review.</p>
+
+            <div class="ticket-box">
+                <div class="ticket-label">Registration Number</div>
+                <div class="ticket-code">@Model.RegistrationCode</div>
+                <div class="ticket-time">Submitted: @Model.SubmittedIst</div>
+            </div>
+
+            <div class="hint-box">
+                &#128248; Please take a screenshot of this page or save your receipt on WhatsApp.
+            </div>
+
+            <div class="success-actions no-print">
+                <a class="btn-whatsapp" href="@Model.WhatsAppUrl" target="_blank" rel="noopener noreferrer">
+                    Save Receipt on WhatsApp
+                </a>
+                <a class="btn-outline" href="@Model.TrackUrl">
+                    Track Registration Status
+                </a>
+                <button type="button" class="btn-outline btn-ghost-dark" data-print-page="true">
+                    Print / Save Slip
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="reg-footer">
+        <strong>CricEntry</strong> by <strong>SK Solutions</strong> &middot; All times in IST (UTC+05:30)<br />
+        Developed by <strong>SK FASIUDDIN</strong>
+    </footer>
+    <script src="~/js/public-reg.js" asp-append-version="true"></script>
+</body>
+</html>

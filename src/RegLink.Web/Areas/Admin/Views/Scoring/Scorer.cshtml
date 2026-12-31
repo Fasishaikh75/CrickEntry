@@ -1,0 +1,274 @@
+@model RegLink.Application.Models.LiveMatchState
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@using System.Text.Json
+@{
+    Layout = null;
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+    var tokens = Antiforgery.GetAndStoreTokens(Context);
+    var stateJson = JsonSerializer.Serialize(Model, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+    var shareUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/score/{Model.PublicCode}";
+    var waShare = $"https://wa.me/?text={Uri.EscapeDataString($"🏏 Watch LIVE Score: {Model.TeamAName} vs {Model.TeamBName} ({Model.TournamentName})\n{shareUrl}")}";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="@tokens.RequestToken" />
+    <title>Scorer - @Model.TeamAName vs @Model.TeamBName | CricEntry</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/scoring.css" asp-append-version="true" />
+</head>
+<body class="sc-body"
+      id="scorerRoot"
+      data-mode="scorer"
+      data-match-id="@Model.MatchId"
+      data-public-code="@Model.PublicCode"
+      data-is-admin="@(isAdmin ? "true" : "false")">
+
+    <header class="sc-top">
+        <div class="sc-brand">
+            <div class="sc-logo-box"><img src="~/images/sk-solutions-icon.png" alt="SK Solutions" /></div>
+            <div>
+                <h1>@Model.Title</h1>
+                <span>@Model.TournamentName &middot; @Model.OversPerInnings Overs</span>
+            </div>
+        </div>
+        <div class="sc-nav">
+            <span class="sc-pill-live" id="statusBadge"><span class="sc-dot"></span>@Model.Status.Display().ToUpperInvariant()</span>
+            <button type="button" class="sc-btn" id="btnSound">🔊 Sound</button>
+            <a class="sc-btn sc-btn-wa" href="@waShare" target="_blank" rel="noopener noreferrer">Share Live Score</a>
+            <a class="sc-btn" href="/score/@Model.PublicCode" target="_blank" rel="noopener">Scoreboard</a>
+            <a class="sc-btn" asp-area="Admin" asp-controller="Scoring" asp-action="Index">Matches</a>
+        </div>
+    </header>
+
+    <main class="sc-main">
+        <!-- Toss Setup Card (Shown when SCHEDULED) -->
+        <section class="sc-card" id="tossCard" hidden>
+            <h2 class="sc-sec-title"><span>Toss &amp; Start Match</span></h2>
+            <div class="sc-form-grid">
+                <div class="sc-field">
+                    <label for="tossWinner">Toss Winner</label>
+                    <select id="tossWinner">
+                        <option value="@Model.TeamAId">@Model.TeamAName</option>
+                        <option value="@Model.TeamBId">@Model.TeamBName</option>
+                    </select>
+                </div>
+                <div class="sc-field">
+                    <label for="tossDecision">Elected To</label>
+                    <select id="tossDecision">
+                        <option value="1">Bat First</option>
+                        <option value="2">Bowl First</option>
+                    </select>
+                </div>
+            </div>
+            <div class="pad-actions-row">
+                @if (isAdmin)
+                {
+                    <button type="button" class="sc-btn sc-btn-gold" id="btnStartMatch">Start Match &amp; Open Innings 1</button>
+                }
+            </div>
+        </section>
+
+        <!-- Live Score Hero -->
+        <section class="sc-card score-hero" id="scoreHero">
+            <!-- Both-Teams Live Summary Strip -->
+            <div class="match-strip" id="matchStrip"></div>
+
+            <div class="score-teams-row">
+                <span class="sc-team-tag" id="battingTag">
+                    <span class="sc-team-swatch" id="battingSwatch"></span>
+                    <span id="battingTeamName">@Model.TeamAName</span>
+                </span>
+                <span class="sc-toss" id="tossText">@Model.TossSummary</span>
+            </div>
+
+            <div class="score-big-row">
+                <div class="score-main-num" id="scoreMainNum">0/0</div>
+                <div class="score-overs" id="scoreOvers">(0.0 ov)</div>
+            </div>
+
+            <div class="score-rates" id="scoreRates"></div>
+            <div class="score-chase-bar" id="chaseBar" hidden></div>
+            <div class="score-result-bar" id="resultBar" hidden></div>
+
+            <div class="over-strip" id="overStrip">
+                <span class="over-lbl">This Over:</span>
+                <span id="overBalls"></span>
+            </div>
+        </section>
+
+        <!-- Current Crease (Batters + Bowler) -->
+        <section class="crease-grid" id="creaseSection" hidden>
+            <div class="sc-card">
+                <h2 class="sc-sec-title">
+                    <span>At the Crease</span>
+                    @if (isAdmin)
+                    {
+                        <button type="button" class="sc-btn" id="btnPickBatters">Change / Pick Batters</button>
+                    }
+                </h2>
+                <div id="activeBattersBox"></div>
+            </div>
+
+            <div class="sc-card">
+                <h2 class="sc-sec-title">
+                    <span>Current Bowler</span>
+                    @if (isAdmin)
+                    {
+                        <button type="button" class="sc-btn" id="btnPickBowler">Change Bowler</button>
+                    }
+                </h2>
+                <div id="activeBowlerBox"></div>
+            </div>
+        </section>
+
+        <!-- Big Mobile-First Ball-by-Ball Scorer Pad -->
+        @if (isAdmin)
+        {
+            <section class="sc-card" id="scorerPadSection" hidden>
+                <h2 class="sc-sec-title"><span>Record Next Ball</span><span id="padStatusHint">Tap a run or event</span></h2>
+                <div class="pad-grid">
+                    <button type="button" class="pad-btn" data-run="0">0</button>
+                    <button type="button" class="pad-btn" data-run="1">1</button>
+                    <button type="button" class="pad-btn" data-run="2">2</button>
+                    <button type="button" class="pad-btn" data-run="3">3</button>
+                    <button type="button" class="pad-btn pad-btn-four" data-run="4">4</button>
+                    <button type="button" class="pad-btn pad-btn-six" data-run="6">6</button>
+                    <button type="button" class="pad-btn pad-btn-extra" id="btnOpenExtra">WD / NB / B</button>
+                    <button type="button" class="pad-btn pad-btn-wkt" id="btnOpenWicket">WICKET</button>
+                </div>
+                <div class="pad-actions-row">
+                    <button type="button" class="sc-btn" id="btnSwapStrike">⇄ Swap Strike</button>
+                    <button type="button" class="sc-btn sc-btn-danger" id="btnUndoBall">↶ Undo Last Ball</button>
+                    <button type="button" class="sc-btn" id="btnEndInnings">End Innings</button>
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="sc-card" id="staffHint">Read-only Staff view — open the Live Scoreboard for the public TV display.</section>
+        }
+
+        <section class="sc-card" id="completedUndoBar" hidden>
+            <div class="sc-nav">
+                <span>Match Completed.</span>
+                @if (isAdmin)
+                {
+                    <button type="button" class="sc-btn sc-btn-danger" id="btnUndoFinal">↶ Undo Last Ball</button>
+                }
+                <a class="sc-btn sc-btn-gold" asp-area="Admin" asp-controller="Scoring" asp-action="Standings" asp-route-tournamentId="@Model.TournamentId">View Points Table &amp; Caps</a>
+            </div>
+        </section>
+    </main>
+
+    <!-- Crease Picker Modal (Batters / Bowler) -->
+    <div class="sc-modal-bg" id="creaseModal" hidden>
+        <div class="sc-modal">
+            <h3 id="creaseModalTitle">Select Players</h3>
+            <div class="sc-form-grid">
+                <div class="sc-field" id="selStrikerWrap">
+                    <label for="selStriker">Striker (*)</label>
+                    <select id="selStriker"></select>
+                </div>
+                <div class="sc-field" id="selNonStrikerWrap">
+                    <label for="selNonStriker">Non-Striker</label>
+                    <select id="selNonStriker"></select>
+                </div>
+                <div class="sc-field" id="selBowlerWrap">
+                    <label for="selBowler">Bowler</label>
+                    <select id="selBowler"></select>
+                </div>
+            </div>
+            <div class="sc-modal-foot">
+                <button type="button" class="sc-btn" id="btnCloseCrease">Cancel</button>
+                <button type="button" class="sc-btn sc-btn-gold" id="btnSaveCrease">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extras Modal -->
+    <div class="sc-modal-bg" id="extraModal" hidden>
+        <div class="sc-modal">
+            <h3>Record Extra Delivery</h3>
+            <div class="sc-form-grid">
+                <div class="sc-field">
+                    <label for="exType">Extra Type</label>
+                    <select id="exType">
+                        <option value="1">Wide (WD)</option>
+                        <option value="2">No Ball (NB)</option>
+                        <option value="3">Bye (B)</option>
+                        <option value="4">Leg Bye (LB)</option>
+                    </select>
+                </div>
+                <div class="sc-field">
+                    <label for="exRuns">Extra Runs (incl. WD/NB 1)</label>
+                    <input id="exRuns" type="number" min="1" max="7" value="1" />
+                </div>
+                <div class="sc-field">
+                    <label for="exBatRuns">Runs Off Bat (NB only)</label>
+                    <input id="exBatRuns" type="number" min="0" max="6" value="0" />
+                </div>
+            </div>
+            <div class="sc-modal-foot">
+                <button type="button" class="sc-btn" id="btnCloseExtra">Cancel</button>
+                <button type="button" class="sc-btn sc-btn-gold" id="btnSaveExtra">Record Extra</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wicket Modal -->
+    <div class="sc-modal-bg" id="wicketModal" hidden>
+        <div class="sc-modal">
+            <h3>Record Wicket!</h3>
+            <div class="sc-form-grid">
+                <div class="sc-field">
+                    <label for="wkType">How Out?</label>
+                    <select id="wkType">
+                        <option value="1">Bowled</option>
+                        <option value="2">Caught</option>
+                        <option value="3">LBW</option>
+                        <option value="4">Run Out</option>
+                        <option value="5">Stumped</option>
+                        <option value="6">Hit Wicket</option>
+                        <option value="7">Retired Out</option>
+                    </select>
+                </div>
+                <div class="sc-field">
+                    <label for="wkOut">Batter Out</label>
+                    <select id="wkOut"></select>
+                </div>
+                <div class="sc-field">
+                    <label for="wkFielder">Fielder (optional)</label>
+                    <select id="wkFielder"></select>
+                </div>
+                <div class="sc-field">
+                    <label for="wkRuns">Runs Completed (Run Out)</label>
+                    <input id="wkRuns" type="number" min="0" max="4" value="0" />
+                </div>
+            </div>
+            <div class="sc-modal-foot">
+                <button type="button" class="sc-btn" id="btnCloseWicket">Cancel</button>
+                <button type="button" class="sc-btn sc-btn-danger" id="btnSaveWicket">Confirm Wicket</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dramatic Broadcast Celebration Overlay (4 / 6 / WICKET / OVER / WIN) -->
+    <div class="fx-overlay" id="fxOverlay" hidden>
+        <div class="fx-ring"></div>
+        <div class="fx-stamp" id="fxStamp">SIX!</div>
+        <div class="fx-sub" id="fxSub"></div>
+    </div>
+
+    <div class="sc-toast" id="scToast" role="alert" hidden></div>
+
+    <footer class="sc-foot">
+        <strong>CricEntry</strong> by <strong>SK Solutions</strong> &middot; Developed by <strong>SK FASIUDDIN</strong>
+    </footer>
+
+    <script type="application/json" id="initialScoreState">@Html.Raw(stateJson)</script>
+    <script src="~/js/scoring.js" asp-append-version="true"></script>
+</body>
+</html>

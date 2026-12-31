@@ -1,0 +1,248 @@
+@model RegLink.Application.Models.RegistrationListResult
+@{
+    ViewData["Title"] = $"Registrations - {Model.LinkTitle}";
+    var q = (RegLink.Application.Models.RegistrationFilterQuery)ViewData["Query"]!;
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.LinkTitle</h1>
+        <p class="page-subtitle">@Model.TournamentName@(Model.EditionNumber > 1 ? $" (Edition {Model.EditionNumber})" : "")</p>
+    </div>
+    <div class="export-bar">
+        <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="ExportPdf" asp-route-linkId="@Model.LinkId" asp-route-filter="Active">Export PDF</a>
+        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="ExportPdf" asp-route-linkId="@Model.LinkId" asp-route-filter="Approved">PDF (Approved)</a>
+        <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="ExportExcel" asp-route-linkId="@Model.LinkId" asp-route-filter="Active">Export Excel</a>
+        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="ExportExcel" asp-route-linkId="@Model.LinkId" asp-route-filter="Approved">Excel (Approved)</a>
+        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Links" asp-action="Index">Back to Links</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total</div>
+        <div class="stat-value">@Model.Counts.Total</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Pending</div>
+        <div class="stat-value">@Model.Counts.Pending</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Approved</div>
+        <div class="stat-value">@Model.Counts.Approved</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Rejected</div>
+        <div class="stat-value">@Model.Counts.Rejected</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Duplicate Jerseys</div>
+        <div class="stat-value">@Model.Counts.DuplicateJerseyNumbers</div>
+    </div>
+</div>
+
+<div class="card">
+    <form class="filter-bar" method="get" asp-area="Admin" asp-controller="Registrations" asp-action="Index">
+        <input type="hidden" name="LinkId" value="@Model.LinkId" />
+        <div class="field">
+            <label for="fSearch">Search</label>
+            <input id="fSearch" name="Search" type="text" value="@q.Search" placeholder="Name, phone, city, REG-0001" />
+        </div>
+        <div class="field">
+            <label for="fStatus">Status</label>
+            <select id="fStatus" name="Status">
+                <option value="">All</option>
+                @foreach (var st in Enum.GetValues<RegistrationStatus>())
+                {
+                    <option value="@st" selected="@(q.Status == st ? "selected" : null)">@st.ToDbValue()</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="fRole">Role</label>
+            <select id="fRole" name="Role">
+                <option value="">All</option>
+                @foreach (var role in PlayerRoleValues.All)
+                {
+                    <option value="@role" selected="@(q.Role == role ? "selected" : null)">@role</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="fCat">Category</label>
+            <select id="fCat" name="AgeCategory">
+                <option value="">All</option>
+                @foreach (var cat in Model.AvailableCategories)
+                {
+                    <option value="@cat" selected="@(q.AgeCategory == cat ? "selected" : null)">@cat</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="fSize">Size</label>
+            <select id="fSize" name="TshirtSize">
+                <option value="">All</option>
+                @foreach (var sz in Model.AvailableSizes)
+                {
+                    <option value="@sz" selected="@(q.TshirtSize == sz ? "selected" : null)">@sz</option>
+                }
+            </select>
+        </div>
+        @if (Model.EditionNumber >= 2)
+        {
+            <div class="field">
+                <label for="fPlayed">Played Before</label>
+                <select id="fPlayed" name="PlayedBefore">
+                    <option value="">All</option>
+                    <option value="true" selected="@(q.PlayedBefore == true ? "selected" : null)">Yes</option>
+                    <option value="false" selected="@(q.PlayedBefore == false ? "selected" : null)">No</option>
+                </select>
+            </div>
+        }
+        <div class="field">
+            <label for="fPageSize">Per Page</label>
+            <select id="fPageSize" name="PageSize" data-autosubmit="true">
+                @foreach (var ps in new[] { 25, 50, 100, 200 })
+                {
+                    <option value="@ps" selected="@(q.PageSize == ps ? "selected" : null)">@ps</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label class="checkbox-row">
+                <input name="DuplicateJerseyOnly" type="checkbox" value="true" checked="@(q.DuplicateJerseyOnly ? "checked" : null)" />
+                <span>Dup. Jersey Only</span>
+            </label>
+        </div>
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+            <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="Index" asp-route-linkId="@Model.LinkId">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    @if (Model.Items.Count == 0)
+    {
+        <p class="muted mb-0">No registrations match your filter.</p>
+    }
+    else
+    {
+        <form method="post" asp-area="Admin" asp-controller="Registrations" asp-action="BulkStatus">
+            <input type="hidden" name="linkId" value="@Model.LinkId" />
+            @if (isAdmin)
+            {
+                <div class="bulk-bar">
+                    <strong class="muted">Bulk action:</strong>
+                    <input name="reason" type="text" maxlength="300" placeholder="Optional reason (e.g. Verified / Incomplete photo)" />
+                    <button type="submit" name="status" value="Approved" class="btn btn-primary btn-sm">Approve Selected</button>
+                    <button type="submit" name="status" value="Rejected" class="btn btn-danger btn-sm">Reject Selected</button>
+                </div>
+            }
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            @if (isAdmin)
+                            {
+                                <th class="check-col"><input type="checkbox" data-select-all="regs" aria-label="Select all" /></th>
+                            }
+                            <th>
+                                <a asp-area="Admin" asp-controller="Registrations" asp-action="Index" asp-route-LinkId="@Model.LinkId" asp-route-Search="@q.Search" asp-route-Status="@q.Status" asp-route-Role="@q.Role" asp-route-AgeCategory="@q.AgeCategory" asp-route-TshirtSize="@q.TshirtSize" asp-route-PlayedBefore="@q.PlayedBefore" asp-route-DuplicateJerseyOnly="@q.DuplicateJerseyOnly" asp-route-PageSize="@q.PageSize" asp-route-SortBy="reg" asp-route-SortAsc="@((q.SortBy ?? "reg") == "reg" ? !q.SortAsc : true)">REG @(string.IsNullOrEmpty(q.SortBy) || q.SortBy == "reg" ? (q.SortAsc ? "↑" : "↓") : "")</a>
+                            </th>
+                            <th>
+                                <a asp-area="Admin" asp-controller="Registrations" asp-action="Index" asp-route-LinkId="@Model.LinkId" asp-route-Search="@q.Search" asp-route-Status="@q.Status" asp-route-Role="@q.Role" asp-route-AgeCategory="@q.AgeCategory" asp-route-TshirtSize="@q.TshirtSize" asp-route-PlayedBefore="@q.PlayedBefore" asp-route-DuplicateJerseyOnly="@q.DuplicateJerseyOnly" asp-route-PageSize="@q.PageSize" asp-route-SortBy="name" asp-route-SortAsc="@(q.SortBy == "name" ? !q.SortAsc : true)">Player @(q.SortBy == "name" ? (q.SortAsc ? "↑" : "↓") : "")</a>
+                            </th>
+                            <th>Role</th>
+                            <th>City</th>
+                            <th>Contact</th>
+                            <th>Age / Cat</th>
+                            <th>
+                                <a asp-area="Admin" asp-controller="Registrations" asp-action="Index" asp-route-LinkId="@Model.LinkId" asp-route-Search="@q.Search" asp-route-Status="@q.Status" asp-route-Role="@q.Role" asp-route-AgeCategory="@q.AgeCategory" asp-route-TshirtSize="@q.TshirtSize" asp-route-PlayedBefore="@q.PlayedBefore" asp-route-DuplicateJerseyOnly="@q.DuplicateJerseyOnly" asp-route-PageSize="@q.PageSize" asp-route-SortBy="jersey" asp-route-SortAsc="@(q.SortBy == "jersey" ? !q.SortAsc : true)">Jersey @(q.SortBy == "jersey" ? (q.SortAsc ? "↑" : "↓") : "")</a>
+                            </th>
+                            <th>Status</th>
+                            <th>
+                                <a asp-area="Admin" asp-controller="Registrations" asp-action="Index" asp-route-LinkId="@Model.LinkId" asp-route-Search="@q.Search" asp-route-Status="@q.Status" asp-route-Role="@q.Role" asp-route-AgeCategory="@q.AgeCategory" asp-route-TshirtSize="@q.TshirtSize" asp-route-PlayedBefore="@q.PlayedBefore" asp-route-DuplicateJerseyOnly="@q.DuplicateJerseyOnly" asp-route-PageSize="@q.PageSize" asp-route-SortBy="submitted" asp-route-SortAsc="@(q.SortBy == "submitted" ? !q.SortAsc : false)">Submitted @(q.SortBy == "submitted" ? (q.SortAsc ? "↑" : "↓") : "")</a>
+                            </th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            var chipClass = item.Status switch
+                            {
+                                RegistrationStatus.Approved => "chip-approved",
+                                RegistrationStatus.Rejected => "chip-rejected",
+                                _ => "chip-pending"
+                            };
+                            <tr class="@(item.HasDuplicateJersey ? "row-dup" : "")">
+                                @if (isAdmin)
+                                {
+                                    <td class="check-col">
+                                        <input type="checkbox" name="selectedIds" value="@item.RegistrationId" data-row-select="regs" aria-label="Select REG-@item.RegNumber.ToString("D4")" />
+                                    </td>
+                                }
+                                <td class="nowrap"><strong>REG-@item.RegNumber.ToString("D4")</strong></td>
+                                <td><strong>@item.FullName</strong></td>
+                                <td>@item.PlayerRole</td>
+                                <td>@item.Taluka</td>
+                                <td class="nowrap">@item.ContactNo</td>
+                                <td>@item.Age yrs<br /><span class="muted">@item.AgeCategory</span></td>
+                                <td>
+                                    @item.TshirtName<br />
+                                    <strong>#@item.TshirtNumber</strong> &middot; @item.TshirtSize
+                                    @if (item.HasDuplicateJersey)
+                                    {
+                                        <br /><span class="chip chip-dup">DUP #</span>
+                                    }
+                                </td>
+                                <td><span class="chip @chipClass">@item.Status.ToDbValue()</span></td>
+                                <td class="nowrap">@IstTime.FormatIst(item.SubmittedAtUtc, "dd MMM yy HH:mm")</td>
+                                <td>
+                                    <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="Detail" asp-route-id="@item.RegistrationId">View</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
+
+        <div class="pager">
+            <span>Showing @Model.Items.Count of @Model.FilteredCount &middot; Page @Model.Page of @Model.TotalPages</span>
+            <div class="btn-group">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn btn-secondary btn-sm"
+                       asp-area="Admin" asp-controller="Registrations" asp-action="Index"
+                       asp-route-LinkId="@Model.LinkId"
+                       asp-route-Search="@q.Search"
+                       asp-route-Status="@q.Status"
+                       asp-route-Role="@q.Role"
+                       asp-route-AgeCategory="@q.AgeCategory"
+                       asp-route-TshirtSize="@q.TshirtSize"
+                       asp-route-PlayedBefore="@q.PlayedBefore"
+                       asp-route-DuplicateJerseyOnly="@q.DuplicateJerseyOnly"
+                       asp-route-Page="@(Model.Page - 1)">Previous</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="btn btn-secondary btn-sm"
+                       asp-area="Admin" asp-controller="Registrations" asp-action="Index"
+                       asp-route-LinkId="@Model.LinkId"
+                       asp-route-Search="@q.Search"
+                       asp-route-Status="@q.Status"
+                       asp-route-Role="@q.Role"
+                       asp-route-AgeCategory="@q.AgeCategory"
+                       asp-route-TshirtSize="@q.TshirtSize"
+                       asp-route-PlayedBefore="@q.PlayedBefore"
+                       asp-route-DuplicateJerseyOnly="@q.DuplicateJerseyOnly"
+                       asp-route-Page="@(Model.Page + 1)">Next</a>
+                }
+            </div>
+        </div>
+    }
+</div>

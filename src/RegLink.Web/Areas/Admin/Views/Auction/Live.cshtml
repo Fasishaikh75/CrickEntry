@@ -1,0 +1,176 @@
+@model RegLink.Application.Models.AuctionLiveState
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@using System.Text.Json
+@{
+    Layout = null;
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+    var tokens = Antiforgery.GetAndStoreTokens(Context);
+    var stateJson = JsonSerializer.Serialize(Model, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="@tokens.RequestToken" />
+    <title>LIVE AUCTION - @Model.Title | SK Solutions</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/auction.css" asp-append-version="true" />
+</head>
+<body class="auc-body" id="auctionRoot" data-auction-id="@Model.AuctionId" data-is-admin="@(isAdmin ? "true" : "false")">
+    <header class="auc-top">
+        <div class="auc-brand">
+            <div class="auc-sk-badge"><img src="~/images/sk-solutions-icon.png" alt="SK Solutions" /></div>
+            @if (Model.TournamentHasLogo)
+            {
+                <img class="auc-tourn-logo" src="/t/@Model.TournamentId/logo" alt="@Model.TournamentName logo" />
+            }
+            <div class="auc-titles">
+                <h1>@Model.Title</h1>
+                <span>@Model.TournamentName &middot; CricEntry by SK Solutions</span>
+            </div>
+        </div>
+
+        <div class="auc-counters">
+            <span class="auc-stat live-badge"><span class="live-dot"></span>@Model.Status.Display().ToUpperInvariant()</span>
+            <span class="auc-stat">Round <strong id="cntRound">@Model.CurrentRound</strong></span>
+            <span class="auc-stat">In Pool <strong id="cntInBowl">@Model.InBowlCount</strong></span>
+            <span class="auc-stat">Sold <strong id="cntSold">@Model.SoldCount</strong></span>
+            <span class="auc-stat">Unsold <strong id="cntUnsold">@Model.UnsoldCount</strong></span>
+        </div>
+
+        <div class="auc-nav">
+            <button type="button" class="abtn" id="btnSound">🔊 Sound</button>
+            <button type="button" class="abtn" id="btnFullscreen">⛶ TV Fullscreen</button>
+            <a class="abtn" asp-area="Admin" asp-controller="Auction" asp-action="Results" asp-route-id="@Model.AuctionId">Squads &amp; Results</a>
+            <a class="abtn" asp-area="Admin" asp-controller="Auction" asp-action="Setup" asp-route-id="@Model.AuctionId">Setup</a>
+        </div>
+    </header>
+
+    <main class="auc-grid">
+        <section class="stage-panel">
+            <!-- BROADCAST DIGITAL DRAW STAGE -->
+            <div class="draw-stage" id="bowlStage">
+                <div class="draw-eyebrow" id="drawEyebrow">
+                    <span class="eyebrow-dot"></span>
+                    <span id="drawEyebrowText">NEXT UP &middot; LIVE RANDOM DRAW</span>
+                </div>
+
+                <div class="draw-dial" id="bowlWrap" aria-hidden="true">
+                    <div class="dial-halo"></div>
+                    <div class="dial-ring-outer"></div>
+                    <div class="dial-ring-inner"></div>
+                    <div class="dial-core">
+                        <div class="dial-count" id="bowlCountBig">@Model.InBowlCount</div>
+                        <div class="dial-label" id="dialLabel">IN POOL</div>
+                    </div>
+                </div>
+
+                <div class="draw-ticker" id="drawTicker" aria-live="polite">
+                    <span class="ticker-beam"></span>
+                    <span class="ticker-text" id="tickerText">READY TO DRAW NEXT PLAYER</span>
+                </div>
+
+                <div class="draw-sub" id="drawSub">
+                    Cryptographically random selection &middot; Fair &amp; unbiased
+                </div>
+
+                @if (isAdmin)
+                {
+                    <div class="draw-actions">
+                        <button type="button" class="abtn abtn-lg" id="btnMix">↻ Shuffle Pool</button>
+                        <button type="button" class="abtn abtn-gold abtn-lg" id="btnPick">⚡ Draw Next Player</button>
+                    </div>
+                    <div class="draw-actions draw-actions-sub">
+                        <button type="button" class="abtn abtn-outline-gold" id="btnRequeue" hidden>↻ Bring Unsold Back (Next Round)</button>
+                    </div>
+                }
+                else
+                {
+                    <p class="draw-sub">Waiting for the auctioneer to draw the next player&hellip;</p>
+                }
+            </div>
+
+            <!-- REVEALED PLAYER + BIDDING CONSOLE -->
+            <div class="player-stage" id="playerStage" hidden>
+                <div class="player-hero">
+                    <div class="player-photo-box">
+                        <img id="pPhoto" alt="Picked player photo" />
+                    </div>
+                    <div>
+                        <div class="p-kicker">
+                            <span class="p-tag" id="pReg">REG-0001</span>
+                            <span class="p-tag" id="pRound">ROUND 1</span>
+                            <span class="p-tag p-tag-role" id="pRole">Role</span>
+                        </div>
+                        <h2 class="p-name" id="pName">Player Name</h2>
+                        <div class="p-meta">
+                            <span>📍 <strong id="pCity">City</strong></span>
+                            <span>🎂 <strong id="pAge">Age</strong></span>
+                            <span>👕 <strong id="pJersey">Jersey</strong></span>
+                        </div>
+                        <div class="p-ach" id="pAch" hidden></div>
+                    </div>
+                </div>
+
+                <div class="bid-console">
+                    <div class="bid-top">
+                        <div>
+                            <div class="bid-label">Current Highest Bid (Points)</div>
+                            <div class="bid-amount" id="bidAmountEl">@Model.BaseBid</div>
+                        </div>
+                        <div class="leader-pill" id="leaderPill">Click a team to bid &rarr;</div>
+                    </div>
+
+                    @if (isAdmin)
+                    {
+                        <div class="bid-controls">
+                            <button type="button" class="abtn" data-bid-inc="10">+10</button>
+                            <button type="button" class="abtn" data-bid-inc="20">+20</button>
+                            <button type="button" class="abtn" data-bid-inc="50">+50</button>
+                            <button type="button" class="abtn" data-bid-inc="100">+100</button>
+                            <input type="number" id="bidInput" class="bid-input" min="0" value="@Model.BaseBid" aria-label="Manual bid amount" />
+                            <button type="button" class="abtn" id="btnResetBid">Base (@Model.BaseBid)</button>
+                        </div>
+
+                        <div class="bid-warning" id="bidWarning" hidden></div>
+
+                        <div class="verdict-row">
+                            <button type="button" class="abtn abtn-sold" id="btnSold" disabled>🔨 SOLD!</button>
+                            <button type="button" class="abtn abtn-unsold" id="btnUnsold">UNSOLD</button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <aside class="teams-panel">
+            <h2 class="panel-title">Captains / Teams (@Model.Teams.Count)</h2>
+            <div class="teams-grid" id="teamsGrid"></div>
+        </aside>
+    </main>
+
+    <footer class="auc-foot">
+        <div class="last-sale-text" id="lastSaleText">No sales yet.</div>
+        <div class="auc-nav">
+            @if (isAdmin)
+            {
+                <button type="button" class="abtn" id="btnUndo" disabled>↶ Undo Last Sale</button>
+            }
+            <span class="dev-mini">Developed by <strong>SK FASIUDDIN</strong></span>
+        </div>
+    </footer>
+
+    <!-- Dramatic SOLD Stamp Celebration Overlay -->
+    <div class="sold-overlay" id="soldOverlay" hidden>
+        <div class="sold-stamp">SOLD!</div>
+        <div class="sold-detail" id="soldDetail"></div>
+        <div class="sold-price" id="soldPrice"></div>
+    </div>
+
+    <div class="auc-toast" id="aucToast" role="alert" hidden></div>
+
+    <script type="application/json" id="initialAuctionState">@Html.Raw(stateJson)</script>
+    <script src="~/js/auction.js" asp-append-version="true"></script>
+</body>
+</html>

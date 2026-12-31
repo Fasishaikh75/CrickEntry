@@ -1,0 +1,161 @@
+@model LoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In - CricEntry | SK Solutions</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+</head>
+<body class="lx-body">
+    <div class="lx-shell">
+        <!-- Left Hero Showcase -->
+        <aside class="lx-hero" aria-label="CricEntry overview">
+            <a class="lx-brand-top" asp-area="" asp-controller="Home" asp-action="Index">
+                <div class="lx-brand-tile">
+                    <img src="~/images/sk-solutions-icon.png" alt="SK Solutions" />
+                </div>
+                <div>
+                    <div class="lx-brand-name">CricEntry</div>
+                    <div class="lx-brand-sub">BY SK SOLUTIONS</div>
+                </div>
+            </a>
+
+            <div class="lx-hero-body">
+                <div class="lx-pill">
+                    <span class="lx-pill-dot" aria-hidden="true"></span>
+                    Tournament &amp; Auction Platform
+                </div>
+                <h1 class="lx-headline">Run Cricket Tournaments &amp; <span>Live Auctions</span> Effortlessly.</h1>
+                <p class="lx-lead">
+                    Share registration links on WhatsApp, verify player squads, run projector-ready live digital auctions, and export polished PDF &amp; Excel sheets in one click.
+                </p>
+
+                <div class="lx-features">
+                    <div class="lx-feat">
+                        <div class="lx-feat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        </div>
+                        <div>
+                            <div class="lx-feat-title">Shareable Registration Links</div>
+                            <div class="lx-feat-desc">Mobile-first forms with QR posters, live countdown &amp; auto image compression.</div>
+                        </div>
+                    </div>
+
+                    <div class="lx-feat">
+                        <div class="lx-feat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        </div>
+                        <div>
+                            <div class="lx-feat-title">Broadcast-Style Live Auction</div>
+                            <div class="lx-feat-desc">Pick captains from approved players, run fair random draws &amp; track purses live.</div>
+                        </div>
+                    </div>
+
+                    <div class="lx-feat">
+                        <div class="lx-feat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        </div>
+                        <div>
+                            <div class="lx-feat-title">Instant PDF &amp; Excel Exports</div>
+                            <div class="lx-feat-desc">Clean print-ready squads with photos, jersey order sheets &amp; Marathi/Hindi text support.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lx-hero-foot">
+                <span>&copy; 2026 <strong>SK Solutions</strong> &middot; IST Timezone</span>
+                <span>Secure Admin Workspace</span>
+            </div>
+        </aside>
+
+        <!-- Right Sign-In Form -->
+        <main class="lx-main">
+            <div class="lx-topbar">
+                <a class="lx-back" asp-area="" asp-controller="Home" asp-action="Index">
+                    &larr; Back to Home
+                </a>
+            </div>
+
+            <div class="lx-card-wrap">
+                <section class="lx-card" aria-labelledby="loginHeading">
+                    <div class="lx-card-head">
+                        <div class="lx-logo-badge">
+                            <img src="~/images/sk-solutions-icon.png" alt="SK Solutions" />
+                        </div>
+                        <h2 class="lx-title" id="loginHeading">Welcome back</h2>
+                        <p class="lx-subtitle">Sign in to your CricEntry organiser workspace.</p>
+                    </div>
+
+                    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                    {
+                        <div class="lx-alert" role="alert" asp-validation-summary="ModelOnly"></div>
+                    }
+
+                    <form id="loginForm" asp-area="Admin" asp-controller="Account" asp-action="Login" method="post" novalidate>
+                        <input type="hidden" asp-for="ReturnUrl" />
+
+                        <div class="lx-field">
+                            <label class="lx-label" asp-for="Username">Username</label>
+                            <div class="lx-input-wrap">
+                                <svg class="lx-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                <input class="lx-input" asp-for="Username" type="text" autocomplete="username" autofocus placeholder="Enter your username" />
+                            </div>
+                            <span class="lx-field-error" asp-validation-for="Username"></span>
+                        </div>
+
+                        <div class="lx-field">
+                            <label class="lx-label" asp-for="Password">Password</label>
+                            <div class="lx-input-wrap">
+                                <svg class="lx-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                <input class="lx-input lx-input-pw" asp-for="Password" type="password" autocomplete="current-password" placeholder="Enter your password" />
+                                <button type="button" class="lx-pw-toggle" id="toggleLoginPassword" aria-label="Show password" title="Show or hide password">
+                                    <svg id="pwEyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                            <span class="lx-field-error" asp-validation-for="Password"></span>
+                        </div>
+
+                        <button type="submit" class="lx-submit" id="loginSubmitBtn">
+                            <span>Sign In</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        </button>
+                    </form>
+
+                    <div class="lx-security-note">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>Protected with encrypted sessions &amp; brute-force lockout</span>
+                    </div>
+                </section>
+            </div>
+
+            <footer class="lx-footer">
+                &copy; 2026 SK Solutions &middot; CricEntry &middot; Developed by <strong>SK FASIUDDIN</strong>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Glossy Glassmorphic Login Transition Overlay -->
+    <div class="glossy-loader" id="glossyLoader" role="status" aria-live="polite" hidden>
+        <div class="glossy-drop-orb orb-1" aria-hidden="true"></div>
+        <div class="glossy-drop-orb orb-2" aria-hidden="true"></div>
+        <div class="glossy-panel">
+            <div class="glossy-ring-wrap" aria-hidden="true">
+                <div class="glossy-ring"></div>
+                <img class="glossy-logo" src="~/images/sk-solutions-icon.png" alt="SK Solutions" />
+            </div>
+            <div class="glossy-title">SK Solutions</div>
+            <div class="glossy-status" id="glossyStatus">Verifying credentials&hellip;</div>
+            <div class="glossy-bar"><div class="glossy-bar-fill"></div></div>
+        </div>
+    </div>
+
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+</body>
+</html>

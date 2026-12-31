@@ -1,0 +1,117 @@
+@model RegLink.Application.Models.LiveMatchState
+@using System.Text.Json
+@{
+    Layout = null;
+    var stateJson = JsonSerializer.Serialize(Model, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+    var shareUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/score/{Model.PublicCode}";
+    var waShare = $"https://wa.me/?text={Uri.EscapeDataString($"🏏 LIVE Score: {Model.TeamAName} vs {Model.TeamBName} ({Model.TournamentName})\n{shareUrl}")}";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LIVE: @Model.TeamAName vs @Model.TeamBName | CricEntry</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/scoring.css" asp-append-version="true" />
+</head>
+<body class="sc-body"
+      id="scorerRoot"
+      data-mode="public"
+      data-match-id="@Model.MatchId"
+      data-public-code="@Model.PublicCode"
+      data-is-admin="false">
+
+    <header class="sc-top">
+        <div class="sc-brand">
+            <div class="sc-logo-box"><img src="~/images/sk-solutions-icon.png" alt="SK Solutions" /></div>
+            <div>
+                <h1>@Model.TeamAName vs @Model.TeamBName</h1>
+                <span>@Model.TournamentName &middot; @Model.OversPerInnings Overs &middot; @Model.Venue</span>
+            </div>
+        </div>
+        <div class="sc-nav">
+            <span class="sc-pill-live" id="statusBadge"><span class="sc-dot"></span>@Model.Status.Display().ToUpperInvariant()</span>
+            <button type="button" class="sc-btn" id="btnSound">🔊 Sound</button>
+            <a class="sc-btn sc-btn-wa" href="@waShare" target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+        </div>
+    </header>
+
+    <main class="sc-main">
+        <!-- Score Hero -->
+        <section class="sc-card score-hero">
+            <!-- Both-Teams Live Summary Strip -->
+            <div class="match-strip" id="matchStrip"></div>
+
+            <div class="score-teams-row">
+                <span class="sc-team-tag">
+                    <span class="sc-team-swatch" id="battingSwatch"></span>
+                    <span id="battingTeamName">@Model.TeamAName</span>
+                </span>
+                <span class="sc-toss" id="tossText">@Model.TossSummary</span>
+            </div>
+
+            <div class="score-big-row">
+                <div class="score-main-num" id="scoreMainNum">0/0</div>
+                <div class="score-overs" id="scoreOvers">(0.0 ov)</div>
+            </div>
+
+            <div class="score-rates" id="scoreRates"></div>
+            <div class="score-chase-bar" id="chaseBar" hidden></div>
+            <div class="score-result-bar" id="resultBar" hidden></div>
+
+            <div class="over-strip">
+                <span class="over-lbl">This Over:</span>
+                <span id="overBalls"></span>
+            </div>
+
+            <div class="recent-strip" id="recentStrip" hidden>
+                <span class="over-lbl">Recent:</span>
+                <span id="recentBalls"></span>
+            </div>
+        </section>
+
+        <!-- View Tabs -->
+        <div class="sc-tabs" role="tablist">
+            <button type="button" class="sc-tab is-active" data-tab="live">Live Match</button>
+            <button type="button" class="sc-tab" data-tab="scorecard">Full Scorecard</button>
+        </div>
+
+        <!-- Tab 1: Live Crease -->
+        <div id="tabLive">
+            <section class="crease-grid" id="creaseSection">
+                <div class="sc-card">
+                    <h2 class="sc-sec-title"><span>Batters at Crease</span></h2>
+                    <div id="activeBattersBox"></div>
+                </div>
+                <div class="sc-card">
+                    <h2 class="sc-sec-title"><span>Current Bowler</span></h2>
+                    <div id="activeBowlerBox"></div>
+                </div>
+            </section>
+            <section class="sc-card" id="waitingCard" hidden>
+                <p id="waitingText">Match hasn't started yet. This page updates automatically when scoring begins!</p>
+            </section>
+        </div>
+
+        <!-- Tab 2: Full Scorecard -->
+        <div id="tabScorecard" hidden>
+            <div id="fullScorecardBox"></div>
+        </div>
+    </main>
+
+    <!-- Live Celebration Overlays (auto-trigger on new 4 / 6 / WICKET / WIN!) -->
+    <div class="fx-overlay" id="fxOverlay" hidden>
+        <div class="fx-ring"></div>
+        <div class="fx-stamp" id="fxStamp">SIX!</div>
+        <div class="fx-sub" id="fxSub"></div>
+    </div>
+
+    <footer class="sc-foot">
+        <strong>CricEntry</strong> by <strong>SK Solutions</strong> &middot; Live auto-refresh every 3s &middot; Developed by <strong>SK FASIUDDIN</strong>
+    </footer>
+
+    <script type="application/json" id="initialScoreState">@Html.Raw(stateJson)</script>
+    <script src="~/js/scoring.js" asp-append-version="true"></script>
+</body>
+</html>

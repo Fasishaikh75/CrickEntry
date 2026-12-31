@@ -1,0 +1,196 @@
+@model RegLink.Application.Models.AuctionSetupViewModel
+@{
+    ViewData["Title"] = $"Auction Setup - {Model.Title}";
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+    var chipClass = Model.Status switch
+    {
+        AuctionStatus.Live => "chip-open",
+        AuctionStatus.Completed => "chip-closed",
+        _ => "chip-upcoming"
+    };
+    string[] presets = ["#16a34a", "#2563eb", "#dc2626", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#0f766e"];
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.Title</h1>
+        <p class="page-subtitle">@Model.TournamentName &middot; <span class="chip @chipClass">@Model.Status.Display().ToUpperInvariant()</span></p>
+    </div>
+    <div class="btn-group">
+        <a class="btn btn-primary" asp-area="Admin" asp-controller="Auction" asp-action="Live" asp-route-id="@Model.AuctionId">Launch Live Screen (TV)</a>
+        <a class="btn btn-secondary" asp-area="Admin" asp-controller="Auction" asp-action="Results" asp-route-id="@Model.AuctionId">Results &amp; Squads</a>
+        <a class="btn btn-secondary" asp-area="Admin" asp-controller="Auction" asp-action="Index">All Auctions</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">In Bowl</div>
+        <div class="stat-value">@Model.InBowlCount</div>
+        <div class="stat-note">Waiting to be drawn</div>
+    </div>
+    <div class="stat-card accent-blue">
+        <div class="stat-label">Teams</div>
+        <div class="stat-value">@Model.Teams.Count</div>
+        <div class="stat-note">Min 2 required to go live</div>
+    </div>
+    <div class="stat-card accent-gold">
+        <div class="stat-label">Sold</div>
+        <div class="stat-value">@Model.SoldCount</div>
+        <div class="stat-note">@Model.UnsoldCount unsold</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Starting Purse</div>
+        <div class="stat-value">@Model.StartingPoints</div>
+        <div class="stat-note">Base bid: @Model.BaseBid pts</div>
+    </div>
+</div>
+
+@if (isAdmin)
+{
+    <section class="card">
+        <div class="page-header mb-0">
+            <h2 class="section-heading">Auction Settings &amp; Status</h2>
+            <div class="btn-group">
+                @if (Model.AvailableUnaddedPlayers > 0)
+                {
+                    <form class="inline-form" method="post" asp-area="Admin" asp-controller="Auction" asp-action="SyncPlayers" asp-route-id="@Model.AuctionId">
+                        <button type="submit" class="btn btn-secondary btn-sm">+ Sync @Model.AvailableUnaddedPlayers New Player(s)</button>
+                    </form>
+                }
+                else
+                {
+                    <form class="inline-form" method="post" asp-area="Admin" asp-controller="Auction" asp-action="SyncPlayers" asp-route-id="@Model.AuctionId">
+                        <button type="submit" class="btn btn-secondary btn-sm">Sync Players</button>
+                    </form>
+                }
+
+                @if (Model.Status != AuctionStatus.Live)
+                {
+                    <form class="inline-form" method="post" asp-area="Admin" asp-controller="Auction" asp-action="SetStatus" asp-route-id="@Model.AuctionId">
+                        <input type="hidden" name="status" value="Live" />
+                        <button type="submit" class="btn btn-primary btn-sm">Start / Resume Live</button>
+                    </form>
+                }
+                else
+                {
+                    <form class="inline-form" method="post" asp-area="Admin" asp-controller="Auction" asp-action="SetStatus" asp-route-id="@Model.AuctionId" data-confirm="Mark this auction as Completed?">
+                        <input type="hidden" name="status" value="Completed" />
+                        <button type="submit" class="btn btn-secondary btn-sm">Mark Completed</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <form class="mt-2" method="post" asp-area="Admin" asp-controller="Auction" asp-action="UpdateSettings" asp-route-id="@Model.AuctionId">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="sTitle">Auction Title</label>
+                    <input id="sTitle" name="Title" type="text" value="@Model.Title" required maxlength="150" />
+                </div>
+                <div class="field">
+                    <label for="sPurse">Starting Points per Captain</label>
+                    <input id="sPurse" name="StartingPoints" type="number" min="10" max="1000000" value="@Model.StartingPoints" required />
+                </div>
+                <div class="field">
+                    <label for="sBase">Default Base Bid</label>
+                    <input id="sBase" name="BaseBid" type="number" min="0" value="@Model.BaseBid" required />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Save Settings</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 class="section-heading">Add Team / Captain</h2>
+        <p class="muted mt-0 mb-0">Pick a captain directly from your registered players — they are automatically assigned to this team and <strong>removed from the chit bowl</strong> so they can't be bid on by another team.</p>
+        <form class="mt-2" method="post" asp-area="Admin" asp-controller="Auction" asp-action="SaveTeam" asp-route-id="@Model.AuctionId">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="tName">Team Name</label>
+                    <input id="tName" name="TeamName" type="text" required maxlength="100" placeholder="e.g. Royal Challengers" />
+                </div>
+                <div class="field">
+                    <label for="cRegId">Pick Captain from Registered Players</label>
+                    <select id="cRegId" name="CaptainRegistrationId">
+                        <option value="">— External / non-player captain —</option>
+                        @foreach (var p in Model.AvailableCaptains)
+                        {
+                            <option value="@p.RegistrationId">REG-@p.RegNumber.ToString("D4") — @p.FullName (@p.PlayerRole)</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="cName">Or Type External Captain Name</label>
+                    <input id="cName" name="CaptainName" type="text" maxlength="100" placeholder="Only if not picked above" />
+                </div>
+                <div class="field">
+                    <label for="tColor">Team Color</label>
+                    <input id="tColor" name="ColorHex" type="color" value="@presets[Model.Teams.Count % presets.Length]" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">+ Add Team &amp; Assign Captain</button>
+        </form>
+    </section>
+}
+
+<section class="card">
+    <h2 class="section-heading">Teams &amp; Captains (@Model.Teams.Count)</h2>
+    @if (Model.Teams.Count == 0)
+    {
+        <p class="muted mb-0">No teams added yet. Add at least 2 teams above to start bidding.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Team</th>
+                        <th>Captain</th>
+                        <th>Starting</th>
+                        <th>Remaining</th>
+                        <th>Players</th>
+                        @if (isAdmin) { <th>Actions</th> }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var team in Model.Teams)
+                    {
+                        <tr>
+                            <td>
+                                <span class="chip chip-team" data-team-color="@team.ColorHex">@team.TeamName</span>
+                            </td>
+                            <td>
+                                <strong>@team.CaptainName</strong>
+                                @if (team.CaptainRegistrationId.HasValue)
+                                {
+                                    <span class="chip chip-expired">PLAYER &middot; REMOVED FROM BOWL</span>
+                                }
+                            </td>
+                            <td>@team.StartingPoints pts</td>
+                            <td><strong>@team.RemainingPoints pts</strong></td>
+                            <td>@team.PlayersBought</td>
+                            @if (isAdmin)
+                            {
+                                <td>
+                                    @if (team.PlayersBought == 0 || (team.PlayersBought == 1 && team.CaptainRegistrationId.HasValue && team.PointsSpent == 0))
+                                    {
+                                        <form class="inline-form" method="post" asp-area="Admin" asp-controller="Auction" asp-action="DeleteTeam" asp-route-id="@Model.AuctionId" data-confirm="Remove team '@team.TeamName'? Any assigned player captain will return to the bowl.">
+                                            <input type="hidden" name="teamId" value="@team.TeamId" />
+                                            <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">Has squad</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

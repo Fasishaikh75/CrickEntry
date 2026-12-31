@@ -1,0 +1,79 @@
+@model TournamentFormViewModel
+@{
+    var isEdit = Model.TournamentId.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Tournament" : "New Tournament";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@ViewData["Title"]</h1>
+        <p class="page-subtitle">Set edition number to 2 or higher to show the &ldquo;Have you played this tournament before?&rdquo; question on the player form.</p>
+    </div>
+    <a class="btn btn-secondary" asp-area="Admin" asp-controller="Tournaments" asp-action="Index">Back to Tournaments</a>
+</div>
+
+<div class="card">
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+    {
+        <div class="alert alert-error" role="alert" asp-validation-summary="ModelOnly"></div>
+    }
+
+    <form method="post" enctype="multipart/form-data" asp-area="Admin" asp-controller="Tournaments" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.TournamentId" novalidate>
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="Name"></label>
+                <input asp-for="Name" type="text" placeholder="e.g. Ganesh Premier League 2027" />
+                <span class="field-error" asp-validation-for="Name"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="EditionNumber"></label>
+                <input asp-for="EditionNumber" type="number" min="1" max="100" />
+                <span class="field-hint">1 = first time held. 2+ enables the &ldquo;played before?&rdquo; field.</span>
+                <span class="field-error" asp-validation-for="EditionNumber"></span>
+            </div>
+        </div>
+
+        <div class="field">
+            <label asp-for="Venue"></label>
+            <input asp-for="Venue" type="text" placeholder="e.g. Shivaji Maidan, Pune" />
+            <span class="field-error" asp-validation-for="Venue"></span>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="StartDate"></label>
+                <input asp-for="StartDate" type="date" />
+                <span class="field-error" asp-validation-for="StartDate"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="EndDate"></label>
+                <input asp-for="EndDate" type="date" />
+                <span class="field-error" asp-validation-for="EndDate"></span>
+            </div>
+        </div>
+
+        <div class="field">
+            <label asp-for="LogoFile"></label>
+            @if (isEdit && Model.HasExistingLogo && Model.TournamentId.HasValue)
+            {
+                <div class="logo-preview-box">
+                    <img class="banner-preview" src="/t/@Model.TournamentId/logo" alt="Current tournament logo" />
+                </div>
+                <label class="checkbox-row">
+                    <input asp-for="RemoveLogo" type="checkbox" />
+                    <span>Remove current tournament logo</span>
+                </label>
+            }
+            <input asp-for="LogoFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+            <span class="field-hint">This logo can be reused across all registration links created for this tournament.</span>
+            <span class="field-error" asp-validation-for="LogoFile"></span>
+        </div>
+
+        <div class="btn-group mt-2">
+            <button type="submit" class="btn btn-primary">@(isEdit ? "Save Changes" : "Create Tournament")</button>
+            <a class="btn btn-secondary" asp-area="Admin" asp-controller="Tournaments" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

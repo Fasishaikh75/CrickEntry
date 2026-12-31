@@ -1,0 +1,88 @@
+@model IReadOnlyList<RegLink.Application.Models.TournamentListItem>
+@{
+    ViewData["Title"] = "Tournaments";
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Tournaments</h1>
+        <p class="page-subtitle">Each tournament can have one or more independent registration links.</p>
+    </div>
+    @if (isAdmin)
+    {
+        <a class="btn btn-primary" asp-area="Admin" asp-controller="Tournaments" asp-action="Create">+ New Tournament</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card hero">
+        <p class="muted">No tournaments yet. Create your first tournament to start generating registration links.</p>
+        @if (isAdmin)
+        {
+            <a class="btn btn-primary" asp-area="Admin" asp-controller="Tournaments" asp-action="Create">Create First Tournament</a>
+        }
+    </div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Tournament</th>
+                    <th>Edition</th>
+                    <th>Venue</th>
+                    <th>Dates</th>
+                    <th>Links</th>
+                    <th>Players</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td><strong>@t.Name</strong></td>
+                        <td>@t.EditionNumber</td>
+                        <td>@t.Venue</td>
+                        <td class="nowrap">
+                            @if (t.StartDate.HasValue && t.EndDate.HasValue)
+                            {
+                                @($"{t.StartDate:dd MMM yyyy} – {t.EndDate:dd MMM yyyy}")
+                            }
+                            else if (t.StartDate.HasValue)
+                            {
+                                @($"{t.StartDate:dd MMM yyyy}")
+                            }
+                            else
+                            {
+                                <span class="muted">TBA</span>
+                            }
+                        </td>
+                        <td>@t.LinkCount</td>
+                        <td>@t.RegistrationCount</td>
+                        <td>
+                            <div class="btn-group">
+                                <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="OpenForTournament" asp-route-tournamentId="@t.TournamentId">Auction</a>
+                                <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Scoring" asp-action="Index" asp-route-tournamentId="@t.TournamentId">Matches</a>
+                                @if (isAdmin)
+                                {
+                                    <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Links" asp-action="Create" asp-route-tournamentId="@t.TournamentId">+ Link</a>
+                                    <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Tournaments" asp-action="Edit" asp-route-id="@t.TournamentId">Edit</a>
+                                    @if (t.RegistrationCount == 0 && t.LinkCount == 0)
+                                    {
+                                        <form class="inline-form" asp-area="Admin" asp-controller="Tournaments" asp-action="Delete" asp-route-id="@t.TournamentId" method="post" data-confirm="Delete tournament '@t.Name'?">
+                                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                        </form>
+                                    }
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

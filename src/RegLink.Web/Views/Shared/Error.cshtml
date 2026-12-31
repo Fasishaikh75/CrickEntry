@@ -1,0 +1,9 @@
+@{
+    Layout = "_PublicLayout";
+}
+<div class="card hero">
+    <p class="muted">@ViewData["StatusCode"]</p>
+    <h1>@ViewData["Title"]</h1>
+    <p>@ViewData["Message"]</p>
+    <a class="btn btn-primary" asp-area="" asp-controller="Home" asp-action="Index">Go Home</a>
+</div>

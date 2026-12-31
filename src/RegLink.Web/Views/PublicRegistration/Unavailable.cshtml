@@ -1,0 +1,80 @@
+@model RegLink.Web.Models.PublicUnavailableViewModel
+@using RegLink.Domain.Enums
+@using RegLink.Domain.Helpers
+@{
+    Layout = null;
+    var (icon, heading, message) = Model.Status switch
+    {
+        LinkStatus.Upcoming => (
+            "⏳",
+            "Registration Opens Soon",
+            Model.OpensAtUtc.HasValue
+                ? $"Registration will open on {IstTime.FormatIst(Model.OpensAtUtc.Value)}. Please check back then!"
+                : "Registration has not opened yet."),
+        LinkStatus.Expired => (
+            "⌛",
+            "Registration Has Ended",
+            $"The deadline passed on {IstTime.FormatIst(Model.ExpiresAtUtc)}. Contact the organiser for assistance."),
+        LinkStatus.Full => (
+            "🎟️",
+            "All Spots Are Full",
+            "Maximum registrations have been reached for this tournament link."),
+        _ => (
+            "🔒",
+            "Registration Is Closed",
+            "The organiser has currently closed this registration link.")
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@heading - @Model.TournamentName</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/public-reg.css" asp-append-version="true" />
+</head>
+<body class="reg-body">
+    <header class="hero-stage">
+        <div class="hero-inner">
+            <div class="hero-topbar">
+                <span class="hero-brand">
+                    <span class="hero-brand-badge"><img class="hero-brand-img" src="~/images/sk-solutions-icon.png" alt="SK Solutions" /></span>
+                    <span class="hero-brand-text">
+                        <span class="hero-brand-name">CricEntry</span>
+                        <span class="hero-brand-sub">by SK Solutions</span>
+                    </span>
+                </span>
+                <span class="live-pill">@Model.Status.ToString().ToUpperInvariant()</span>
+            </div>
+            @if (Model.HasBanner)
+            {
+                <div class="hero-banner-wrap">
+                    <img class="hero-banner" src="/r/@Model.Slug/banner" alt="@Model.TournamentName banner" />
+                </div>
+            }
+            <h1 class="hero-tournament">@Model.TournamentName</h1>
+            <p class="hero-link-title">@Model.LinkTitle</p>
+            <div class="hero-meta-row">
+                <span class="meta-pill">&#128205; @Model.Venue</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="reg-main">
+        <section class="reg-card success-stage delay-1">
+            <div class="unavail-icon" aria-hidden="true">@icon</div>
+            <h2 class="section-title">@heading</h2>
+            <p class="details-text">@message</p>
+            <div class="success-actions no-print">
+                <a class="btn-outline" href="/r/@Model.Slug/status">Track Registration Status</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="reg-footer">
+        <strong>CricEntry</strong> by <strong>SK Solutions</strong> &middot; All times in IST (UTC+05:30)<br />
+        Developed by <strong>SK FASIUDDIN</strong>
+    </footer>
+</body>
+</html>

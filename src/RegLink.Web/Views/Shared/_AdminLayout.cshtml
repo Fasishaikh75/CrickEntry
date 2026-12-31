@@ -1,0 +1,183 @@
+@{
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var active = (string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    var initial = isAuth && !string.IsNullOrEmpty(User.Identity?.Name) ? User.Identity.Name[..1] : "R";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CricEntry | SK Solutions</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(isAuth ? "" : "auth-body")">
+    @if (isAuth)
+    {
+        <div class="app-shell">
+            <aside class="sidebar" aria-label="Primary navigation">
+                <div class="sidebar-head">
+                    <a class="brand" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                        <img class="brand-mark-img" src="~/images/sk-solutions-icon.png" alt="SK Solutions" />
+                        <span>SK Solutions</span>
+                    </a>
+                </div>
+
+                <nav class="sidebar-nav">
+                    <div class="nav-section-label">Overview</div>
+                    <a class="sidebar-link @active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                        <span>Dashboard</span>
+                    </a>
+
+                    <div class="nav-section-label">Tournaments</div>
+                    <a class="sidebar-link @active("Tournaments")" asp-area="Admin" asp-controller="Tournaments" asp-action="Index">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v5a6 6 0 0 1-12 0V4z"/><path d="M12 15v5"/><path d="M8 20h8"/></svg>
+                        <span>Tournaments</span>
+                    </a>
+                    <a class="sidebar-link @active("Links") @active("Registrations")" asp-area="Admin" asp-controller="Links" asp-action="Index">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        <span>Registration Links</span>
+                    </a>
+                    <a class="sidebar-link @active("Auction")" asp-area="Admin" asp-controller="Auction" asp-action="Index">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14.5 12.5-8 8a2.12 2.12 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>
+                        <span>Live Auction</span>
+                    </a>
+                    <a class="sidebar-link @active("Scoring")" asp-area="Admin" asp-controller="Scoring" asp-action="Index">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c2.8 2.8 2.8 10 0 12.8"/><path d="M18.4 5.6c-2.8 2.8-2.8 10 0 12.8"/></svg>
+                        <span>Live Scoring</span>
+                    </a>
+
+                    @if (isAdmin)
+                    {
+                        <div class="nav-section-label">Administration</div>
+                        <a class="sidebar-link @active("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <span>Team &amp; Staff</span>
+                        </a>
+                        <a class="sidebar-link @active("AuditLogs")" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <span>Audit Log</span>
+                        </a>
+                    }
+
+                    <div class="nav-section-label">Account</div>
+                    <a class="sidebar-link @active("Account")" asp-area="Admin" asp-controller="Account" asp-action="ChangePassword">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Change Password</span>
+                    </a>
+                </nav>
+
+                <div class="sidebar-foot">
+                    <div class="user-badge">
+                        <div class="user-avatar" aria-hidden="true">@initial</div>
+                        <div class="user-meta">
+                            <div class="user-name">@User.Identity?.Name</div>
+                            <div class="user-role">@(isAdmin ? "ADMIN" : "STAFF")</div>
+                        </div>
+                    </div>
+                    <form asp-area="Admin" asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="sidebar-signout">Sign Out</button>
+                    </form>
+                </div>
+            </aside>
+            <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+            <div class="app-main">
+                <header class="app-topbar">
+                    <div class="topbar-left">
+                        <button type="button" class="menu-toggle" id="sidebarToggle" aria-label="Open navigation menu">&#9776;</button>
+                        <div class="topbar-crumb">CricEntry / <strong>@ViewData["Title"]</strong></div>
+                    </div>
+                    <div class="topbar-right">
+                        <span class="ist-pill">@IstTime.FormatIst(IstTime.UtcNow, "dd MMM, hh:mm tt")</span>
+                        @if (isAdmin)
+                        {
+                            <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Links" asp-action="Create">+ New Link</a>
+                        }
+                    </div>
+                </header>
+
+                <main class="container">
+                    @RenderBody()
+                </main>
+
+                <footer class="footer">
+                    <div class="footer-inner">
+                        <span class="footer-brand"><img class="footer-mark" src="~/images/sk-solutions-icon.png" alt="" aria-hidden="true" /> &copy; 2026 SK Solutions &middot; CricEntry &middot; IST</span>
+                        <span class="dev-credit">Developed by <strong>SK FASIUDDIN</strong></span>
+                    </div>
+                </footer>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="public-shell">
+            <header class="public-header">
+                <a class="brand brand-logo-pill" asp-area="" asp-controller="Home" asp-action="Index">
+                    <img class="brand-logo-svg" src="~/images/sk-solutions-logo.png" alt="SK Solutions - CricEntry" />
+                </a>
+            </header>
+            <main class="public-container">
+                @RenderBody()
+            </main>
+            <footer class="footer">
+                <div class="footer-inner">
+                    <span class="footer-brand"><img class="footer-mark" src="~/images/sk-solutions-icon.png" alt="" aria-hidden="true" /> &copy; 2026 SK Solutions &middot; CricEntry</span>
+                    <span class="dev-credit">Developed by <strong>SK FASIUDDIN</strong></span>
+                </div>
+            </footer>
+        </div>
+    }
+
+    <!-- Toast Notification Stack -->
+    <div class="toast-stack" aria-live="polite" aria-atomic="true">
+        @if (TempData["Success"] is string successMsg)
+        {
+            <div class="toast toast-success" role="status"><span>@successMsg</span><button type="button" class="toast-close" aria-label="Dismiss">&times;</button></div>
+        }
+        @if (TempData["Info"] is string infoMsg)
+        {
+            <div class="toast toast-info" role="status"><span>@infoMsg</span><button type="button" class="toast-close" aria-label="Dismiss">&times;</button></div>
+        }
+        @if (TempData["Error"] is string errorMsg)
+        {
+            <div class="toast toast-error" role="alert"><span>@errorMsg</span><button type="button" class="toast-close" aria-label="Dismiss">&times;</button></div>
+        }
+    </div>
+
+    <!-- Custom Accessible Confirmation Modal -->
+    <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" hidden>
+        <div class="modal-card">
+            <h2 class="modal-title" id="confirmModalTitle">Confirm Action</h2>
+            <p class="modal-body" id="confirmModalMessage">Are you sure?</p>
+            <div class="btn-group">
+                <button type="button" class="btn btn-primary" id="confirmModalOk">Confirm</button>
+                <button type="button" class="btn btn-secondary" id="confirmModalCancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Glossy Glassmorphic Login Transition Overlay -->
+    <div class="glossy-loader" id="glossyLoader" role="status" aria-live="polite" hidden>
+        <div class="glossy-drop-orb orb-1" aria-hidden="true"></div>
+        <div class="glossy-drop-orb orb-2" aria-hidden="true"></div>
+        <div class="glossy-panel">
+            <div class="glossy-ring-wrap" aria-hidden="true">
+                <div class="glossy-ring"></div>
+                <img class="glossy-logo" src="~/images/sk-solutions-icon.png" alt="SK Solutions" />
+            </div>
+            <div class="glossy-title">SK Solutions</div>
+            <div class="glossy-status" id="glossyStatus">Verifying credentials&hellip;</div>
+            <div class="glossy-bar"><div class="glossy-bar-fill"></div></div>
+        </div>
+    </div>
+
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

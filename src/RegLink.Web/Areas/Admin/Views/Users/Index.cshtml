@@ -1,0 +1,108 @@
+@model IReadOnlyList<RegLink.Application.Models.AdminUserListItem>
+@{
+    ViewData["Title"] = "Team & Staff";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Team &amp; Staff Accounts</h1>
+        <p class="page-subtitle"><strong>STAFF</strong> accounts are read-only (view registrations, photos, and exports — cannot access ID docs, edit, or delete).</p>
+    </div>
+</div>
+
+<section class="card">
+    <h2 class="section-heading">Add New Account</h2>
+    <form method="post" asp-area="Admin" asp-controller="Users" asp-action="Create">
+        <div class="form-grid">
+            <div class="field">
+                <label for="newUsername">Username</label>
+                <input id="newUsername" name="Username" type="text" required minlength="3" maxlength="64" placeholder="e.g. scorer_rahul" />
+            </div>
+            <div class="field">
+                <label for="newRole">Role</label>
+                <select id="newRole" name="Role">
+                    <option value="Staff" selected>STAFF (Read-only + Exports)</option>
+                    <option value="Admin">ADMIN (Full Control)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="newPass">Temporary Password (10+ chars)</label>
+                <input id="newPass" name="InitialPassword" type="password" required minlength="10" placeholder="Forced change on first login" />
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Create Account</button>
+    </form>
+</section>
+
+<section class="card">
+    <h2 class="section-heading">Existing Accounts (@Model.Count)</h2>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Created (IST)</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    var isLocked = u.LockedUntilUtc.HasValue && u.LockedUntilUtc.Value > IstTime.UtcNow;
+                    <tr>
+                        <td>
+                            <strong>@u.Username</strong>
+                            @if (u.MustChangePassword)
+                            {
+                                <div class="muted">Password change required</div>
+                            }
+                        </td>
+                        <td><span class="chip @(u.Role == UserRole.Admin ? "chip-approved" : "chip-pending")">@u.Role.ToDbValue()</span></td>
+                        <td>
+                            @if (!u.IsActive)
+                            {
+                                <span class="chip chip-closed">DISABLED</span>
+                            }
+                            else if (isLocked)
+                            {
+                                <span class="chip chip-expired">LOCKED</span>
+                            }
+                            else
+                            {
+                                <span class="chip chip-open">ACTIVE</span>
+                            }
+                        </td>
+                        <td class="nowrap">@IstTime.FormatIst(u.CreatedAtUtc, "dd MMM yyyy")</td>
+                        <td>
+                            <div class="btn-group">
+                                <form class="inline-form" method="post" asp-area="Admin" asp-controller="Users" asp-action="SetActive" asp-route-id="@u.AdminId" data-confirm="@(u.IsActive ? $"Disable '{u.Username}'? Their active session will end immediately." : $"Enable '{u.Username}'?")">
+                                    <input type="hidden" name="isActive" value="@(u.IsActive ? "false" : "true")" />
+                                    <button type="submit" class="btn @(u.IsActive ? "btn-danger" : "btn-secondary") btn-sm">@(u.IsActive ? "Disable" : "Enable")</button>
+                                </form>
+
+                                @if (isLocked)
+                                {
+                                    <form class="inline-form" method="post" asp-area="Admin" asp-controller="Users" asp-action="Unlock" asp-route-id="@u.AdminId">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Unlock</button>
+                                    </form>
+                                }
+
+                                <form class="inline-form" method="post" asp-area="Admin" asp-controller="Users" asp-action="SetRole" asp-route-id="@u.AdminId" data-confirm="Change role for '@u.Username'?">
+                                    <input type="hidden" name="role" value="@(u.Role == UserRole.Admin ? "Staff" : "Admin")" />
+                                    <button type="submit" class="btn btn-secondary btn-sm">Make @(u.Role == UserRole.Admin ? "Staff" : "Admin")</button>
+                                </form>
+
+                                <form class="inline-form btn-group" method="post" asp-area="Admin" asp-controller="Users" asp-action="ResetPassword" asp-route-id="@u.AdminId">
+                                    <input name="newTempPassword" type="password" minlength="10" required placeholder="New temp pass" aria-label="New temporary password for @u.Username" class="inline-reset-input" />
+                                    <button type="submit" class="btn btn-secondary btn-sm">Reset</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

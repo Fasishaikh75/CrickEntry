@@ -1,0 +1,126 @@
+@model RegLink.Application.Models.TournamentStandingsViewModel
+@{
+    ViewData["Title"] = $"Points Table - {Model.TournamentName}";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.TournamentName — Standings</h1>
+        <p class="page-subtitle">Live Points Table (NRR), Orange Cap &amp; Purple Cap computed from completed matches.</p>
+    </div>
+    <div class="btn-group">
+        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Scoring" asp-action="Index">&larr; All Matches</a>
+    </div>
+</div>
+
+<section class="card">
+    <h2 class="section-heading">Points Table</h2>
+    @if (Model.PointsTable.Count == 0)
+    {
+        <p class="muted mb-0">No auction teams found for this tournament yet.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Team</th>
+                        <th>P</th>
+                        <th>W</th>
+                        <th>L</th>
+                        <th>T</th>
+                        <th>Pts</th>
+                        <th>NRR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.PointsTable.Count; i++)
+                    {
+                        var r = Model.PointsTable[i];
+                        <tr>
+                            <td><strong>@(i + 1)</strong></td>
+                            <td>
+                                <span class="chip chip-team" data-team-color="@r.TeamColor">@r.TeamName</span>
+                                <div class="muted">Capt: @r.CaptainName</div>
+                            </td>
+                            <td>@r.Played</td>
+                            <td>@r.Won</td>
+                            <td>@r.Lost</td>
+                            <td>@r.Tied</td>
+                            <td><strong>@r.Points</strong></td>
+                            <td><strong>@(r.NetRunRate >= 0 ? $"+{r.NetRunRate:0.000}" : $"{r.NetRunRate:0.000}")</strong></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="dash-grid dash-grid-2">
+    <section class="card">
+        <h2 class="section-heading">🟠 Orange Cap (Most Runs)</h2>
+        @if (Model.OrangeCap.Count == 0)
+        {
+            <p class="muted mb-0">Complete a match to see top run scorers.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>#</th><th>Player</th><th>M</th><th>Runs</th><th>SR</th></tr></thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.OrangeCap.Count; i++)
+                        {
+                            var p = Model.OrangeCap[i];
+                            <tr>
+                                <td><strong>@(i + 1)</strong></td>
+                                <td>
+                                    <strong>@p.PlayerName</strong>
+                                    <div class="muted">@p.TeamName</div>
+                                </td>
+                                <td>@p.Matches</td>
+                                <td><strong>@p.Value</strong></td>
+                                <td>@p.ExtraStat</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="card">
+        <h2 class="section-heading">🟣 Purple Cap (Most Wickets)</h2>
+        @if (Model.PurpleCap.Count == 0)
+        {
+            <p class="muted mb-0">Complete a match to see top wicket takers.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>#</th><th>Player</th><th>M</th><th>Wkts</th><th>Econ</th></tr></thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.PurpleCap.Count; i++)
+                        {
+                            var p = Model.PurpleCap[i];
+                            <tr>
+                                <td><strong>@(i + 1)</strong></td>
+                                <td>
+                                    <strong>@p.PlayerName</strong>
+                                    <div class="muted">@p.TeamName</div>
+                                </td>
+                                <td>@p.Matches</td>
+                                <td><strong>@p.Value</strong></td>
+                                <td>@p.ExtraStat</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

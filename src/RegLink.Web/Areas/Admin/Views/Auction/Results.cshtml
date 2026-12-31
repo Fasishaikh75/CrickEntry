@@ -1,0 +1,175 @@
+@model RegLink.Application.Models.AuctionResultsViewModel
+@{
+    ViewData["Title"] = $"Auction Results - {Model.Title}";
+    var search = ViewData["Search"] as string;
+    var role = ViewData["Role"] as string;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Teams &amp; Results</h1>
+        <p class="page-subtitle">@Model.Title &middot; @Model.TournamentName</p>
+    </div>
+    <div class="btn-group">
+        <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="ExportExcel" asp-route-id="@Model.AuctionId">Export Excel</a>
+        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Scoring" asp-action="Index" asp-route-tournamentId="@Model.TournamentId">Matches &amp; Scoring</a>
+        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="Live" asp-route-id="@Model.AuctionId">Live Screen</a>
+        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="Setup" asp-route-id="@Model.AuctionId">Setup</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">Sold Players</div>
+        <div class="stat-value">@Model.SoldCount</div>
+    </div>
+    <div class="stat-card accent-gold">
+        <div class="stat-label">Unsold</div>
+        <div class="stat-value">@Model.UnsoldCount</div>
+    </div>
+    <div class="stat-card accent-blue">
+        <div class="stat-label">Still In Bowl</div>
+        <div class="stat-value">@Model.InBowlCount</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Points Spent</div>
+        <div class="stat-value">@Model.TotalPointsSpent</div>
+    </div>
+</div>
+
+<section class="card">
+    <h2 class="section-heading">Team Squads (@Model.Squads.Count)</h2>
+    <div class="dash-grid dash-grid-2">
+        @foreach (var sq in Model.Squads)
+        {
+            <article class="card mb-0">
+                <div class="link-card-top">
+                    <div>
+                        <span class="chip chip-team" data-team-color="@sq.Team.ColorHex">@sq.Team.TeamName</span>
+                        <div class="muted mt-1">Captain: <strong>@sq.Team.CaptainName</strong></div>
+                    </div>
+                    <div class="nowrap text-right">
+                        <strong>@sq.Team.RemainingPoints pts left</strong>
+                        <div class="muted">@sq.Team.PointsSpent spent / @sq.Team.StartingPoints</div>
+                    </div>
+                </div>
+                <hr class="divider" />
+                @if (sq.Players.Count == 0)
+                {
+                    <p class="muted mb-0">No players bought yet.</p>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th>Player</th><th>Role</th><th>Price</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in sq.Players)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@p.FullName</strong> <span class="muted">(REG-@p.RegNumber.ToString("D4"))</span>
+                                            @if (p.IsCaptain) { <span class="chip chip-expired">CAPTAIN</span> }
+                                        </td>
+                                        <td>@p.PlayerRole</td>
+                                        <td class="nowrap"><strong>@(p.IsCaptain ? "Captain" : $"{p.SoldPrice} pts")</strong></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </article>
+        }
+    </div>
+</section>
+
+<section class="card">
+    <form class="filter-bar" method="get" asp-area="Admin" asp-controller="Auction" asp-action="Results" asp-route-id="@Model.AuctionId">
+        <div class="field">
+            <label for="rSearch">Search Player / City / Team</label>
+            <input id="rSearch" name="search" type="text" value="@search" placeholder="Search..." />
+        </div>
+        <div class="field">
+            <label for="rRole">Role</label>
+            <select id="rRole" name="role">
+                <option value="">All Roles</option>
+                @foreach (var r in PlayerRoleValues.All)
+                {
+                    <option value="@r" selected="@(role == r ? "selected" : null)">@r</option>
+                }
+            </select>
+        </div>
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="Results" asp-route-id="@Model.AuctionId">Reset</a>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <h2 class="section-heading">Sold Players (@Model.SoldPlayers.Count)</h2>
+    @if (Model.SoldPlayers.Count == 0)
+    {
+        <p class="muted mb-0">No sold players match this filter.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>REG</th><th>Player</th><th>Role</th><th>City</th><th>Team</th><th>Sold Price</th><th>Round</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.SoldPlayers)
+                    {
+                        <tr>
+                            <td class="nowrap">REG-@p.RegNumber.ToString("D4")</td>
+                            <td>
+                                <strong>@p.FullName</strong>
+                                @if (p.IsCaptain) { <span class="chip chip-expired">CAPTAIN</span> }
+                            </td>
+                            <td>@p.PlayerRole</td>
+                            <td>@p.City</td>
+                            <td><span class="chip chip-team" data-team-color="@p.TeamColor">@p.TeamName</span></td>
+                            <td class="nowrap"><strong>@(p.IsCaptain ? "Captain" : $"{p.SoldPrice} pts")</strong></td>
+                            <td>R@p.RoundNumber</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="card">
+    <h2 class="section-heading">Unsold Players (@Model.UnsoldPlayers.Count)</h2>
+    @if (Model.UnsoldPlayers.Count == 0)
+    {
+        <p class="muted mb-0">No unsold players.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>REG</th><th>Player</th><th>Role</th><th>City</th><th>Round</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.UnsoldPlayers)
+                    {
+                        <tr>
+                            <td class="nowrap">REG-@p.RegNumber.ToString("D4")</td>
+                            <td><strong>@p.FullName</strong></td>
+                            <td>@p.PlayerRole</td>
+                            <td>@p.City</td>
+                            <td>R@p.RoundNumber</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

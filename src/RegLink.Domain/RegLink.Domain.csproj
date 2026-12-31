@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>RegLink.Domain</RootNamespace>
+    <AssemblyName>RegLink.Domain</AssemblyName>
+  </PropertyGroup>
+</Project>

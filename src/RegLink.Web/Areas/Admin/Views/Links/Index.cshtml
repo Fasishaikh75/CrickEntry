@@ -1,0 +1,131 @@
+@model IReadOnlyList<RegLink.Application.Models.LinkListItem>
+@{
+    ViewData["Title"] = "Registration Links";
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+    var showArchived = (bool)(ViewData["ShowArchived"] ?? false);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Registration Links</h1>
+        <p class="page-subtitle">Each link is independent with its own slug, expiry (IST), form rules, QR code, and registrations.</p>
+    </div>
+    <div class="btn-group">
+        @if (showArchived)
+        {
+            <a class="btn btn-secondary" asp-area="Admin" asp-controller="Links" asp-action="Index" asp-route-showArchived="false">Hide Archived</a>
+        }
+        else
+        {
+            <a class="btn btn-secondary" asp-area="Admin" asp-controller="Links" asp-action="Index" asp-route-showArchived="true">Show Archived</a>
+        }
+        @if (isAdmin)
+        {
+            <a class="btn btn-primary" asp-area="Admin" asp-controller="Links" asp-action="Create">+ Create Link</a>
+        }
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card hero">
+        <p class="muted">@(showArchived ? "No registration links found." : "No active registration links yet.")</p>
+        @if (isAdmin)
+        {
+            <a class="btn btn-primary" asp-area="Admin" asp-controller="Links" asp-action="Create">Create Your First Link</a>
+        }
+    </div>
+}
+else
+{
+    <div class="link-card-grid">
+        @foreach (var link in Model)
+        {
+            var chipClass = link.ComputedStatus switch
+            {
+                LinkStatus.Open => "chip-open",
+                LinkStatus.Upcoming => "chip-upcoming",
+                LinkStatus.Expired => "chip-expired",
+                LinkStatus.Closed => "chip-closed",
+                LinkStatus.Full => "chip-full",
+                _ => "chip-closed"
+            };
+            <article class="card">
+                <div class="link-card-top">
+                    <div>
+                        <h2 class="link-title">@link.Title</h2>
+                        <div class="muted">
+                            @link.TournamentName@(link.EditionNumber > 1 ? $" (Edition {link.EditionNumber})" : "")
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <span class="chip @chipClass">@link.ComputedStatus.ToString().ToUpperInvariant()</span>
+                        @if (link.IsArchived)
+                        {
+                            <span class="chip chip-archived">ARCHIVED</span>
+                        }
+                    </div>
+                </div>
+
+                <div class="link-meta">
+                    <span><strong>Time left:</strong> @link.TimeLeftText</span>
+                    <span><strong>Expires:</strong> @IstTime.FormatIst(link.ExpiresAtUtc)</span>
+                    <span>
+                        <strong>Registrations:</strong>
+                        @link.ActiveRegistrationCount@(link.MaxRegistrations.HasValue ? $" / {link.MaxRegistrations}" : "")
+                    </span>
+                </div>
+
+                <div class="link-url-box">
+                    <span class="mono">@link.PublicUrl</span>
+                    <div class="btn-group">
+                        <a class="btn btn-secondary btn-sm" href="/r/@link.Slug" target="_blank" rel="noopener noreferrer">Open Form</a>
+                        <button type="button" class="btn btn-secondary btn-sm" data-copy-url="@link.PublicUrl">Copy Link</button>
+                        <a class="btn btn-secondary btn-sm" href="@link.WhatsAppShareUrl" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Links" asp-action="Qr" asp-route-id="@link.LinkId">QR PNG</a>
+                    </div>
+                </div>
+
+                <div class="link-actions">
+                    <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="Index" asp-route-linkId="@link.LinkId">View Registrations</a>
+                    <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="ExportPdf" asp-route-linkId="@link.LinkId" asp-route-filter="Active">Export PDF</a>
+                    <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="ExportExcel" asp-route-linkId="@link.LinkId" asp-route-filter="Active">Export Excel</a>
+
+                    @if (isAdmin)
+                    {
+                        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Links" asp-action="Edit" asp-route-id="@link.LinkId">Edit</a>
+
+                        @if (!link.IsArchived)
+                        {
+                            <form class="inline-form" asp-area="Admin" asp-controller="Links" asp-action="SetOpen" asp-route-id="@link.LinkId" method="post">
+                                <input type="hidden" name="isOpen" value="@(link.IsOpen ? "false" : "true")" />
+                                <button type="submit" class="btn btn-secondary btn-sm">@(link.IsOpen ? "Close Now" : "Reopen")</button>
+                            </form>
+                        }
+
+                        <form class="inline-form" asp-area="Admin" asp-controller="Links" asp-action="Duplicate" asp-route-id="@link.LinkId" method="post">
+                            <button type="submit" class="btn btn-secondary btn-sm">Duplicate</button>
+                        </form>
+
+                        @if (link.ActiveRegistrationCount == 0)
+                        {
+                            <form class="inline-form" asp-area="Admin" asp-controller="Links" asp-action="Delete" asp-route-id="@link.LinkId" method="post" data-confirm="Delete link '@link.Title'?">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form class="inline-form" asp-area="Admin" asp-controller="Links" asp-action="PurgeIdDocs" asp-route-id="@link.LinkId" method="post" data-confirm="Permanently delete ALL ID document files (Aadhaar/ID) for '@link.Title'? Registrations and photos will be kept.">
+                                <button type="submit" class="btn btn-danger btn-sm">Purge ID Docs</button>
+                            </form>
+                            <form class="inline-form" asp-area="Admin" asp-controller="Links" asp-action="Archive" asp-route-id="@link.LinkId" method="post" data-confirm="@(link.IsArchived ? "Unarchive" : "Archive") link '@link.Title'?">
+                                <input type="hidden" name="archive" value="@(link.IsArchived ? "false" : "true")" />
+                                <button type="submit" class="btn btn-secondary btn-sm">@(link.IsArchived ? "Unarchive" : "Archive")</button>
+                            </form>
+                        }
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Section_Player" xml:space="preserve"><value>Player Details</value></data>
+  <data name="Section_Contact" xml:space="preserve"><value>Contact &amp; Profile</value></data>
+  <data name="Section_Kit" xml:space="preserve"><value>Jersey &amp; Lower Kit</value></data>
+  <data name="Section_Docs" xml:space="preserve"><value>Photo &amp; Verification</value></data>
+  <data name="Label_BelongsFrom" xml:space="preserve"><value>Belongs from (village / town / city)</value></data>
+  <data name="Label_Taluka" xml:space="preserve"><value>Taluka</value></data>
+  <data name="Label_FullName" xml:space="preserve"><value>Full name</value></data>
+  <data name="Label_PlayerRole" xml:space="preserve"><value>Player role</value></data>
+  <data name="Label_Dob" xml:space="preserve"><value>Date of birth</value></data>
+  <data name="Label_AgeCategory" xml:space="preserve"><value>Age category</value></data>
+  <data name="Label_PlayedBefore" xml:space="preserve"><value>Have you played this tournament before?</value></data>
+  <data name="Label_ContactNo" xml:space="preserve"><value>Contact number (WhatsApp / Mobile)</value></data>
+  <data name="Label_HasCricHeroes" xml:space="preserve"><value>Do you have a CricHeroes account?</value></data>
+  <data name="Label_CricHeroesMobile" xml:space="preserve"><value>CricHeroes registered mobile number</value></data>
+  <data name="Label_Achievements" xml:space="preserve"><value>Achievements (optional)</value></data>
+  <data name="Label_Address" xml:space="preserve"><value>Full residential address</value></data>
+  <data name="Label_TshirtName" xml:space="preserve"><value>Name on T-shirt back</value></data>
+  <data name="Label_TshirtNumber" xml:space="preserve"><value>Number on T-shirt back</value></data>
+  <data name="Label_TshirtSize" xml:space="preserve"><value>T-shirt size</value></data>
+  <data name="Label_LowerWaist" xml:space="preserve"><value>Lower (trouser) waist size (inches)</value></data>
+  <data name="Label_LowerHeight" xml:space="preserve"><value>Lower (trouser) length / height (inches)</value></data>
+  <data name="Label_Photo" xml:space="preserve"><value>Player photo</value></data>
+  <data name="Label_Consent" xml:space="preserve"><value>I confirm that the details and documents submitted here are accurate and are collected only for tournament registration and verification, and may be deleted after the tournament.</value></data>
+  <data name="Button_Submit" xml:space="preserve"><value>Submit Registration</value></data>
+</root>

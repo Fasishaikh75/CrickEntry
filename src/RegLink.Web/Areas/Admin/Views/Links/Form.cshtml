@@ -1,0 +1,187 @@
+@model LinkFormViewModel
+@{
+    var isEdit = Model.LinkId.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Registration Link" : "Create Registration Link";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@ViewData["Title"]</h1>
+        @if (isEdit && Model.PublicUrl is not null)
+        {
+            <p class="page-subtitle mono">@Model.PublicUrl</p>
+        }
+        else
+        {
+            <p class="page-subtitle">All date and time fields use IST (India Standard Time).</p>
+        }
+    </div>
+    <a class="btn btn-secondary" asp-area="Admin" asp-controller="Links" asp-action="Index">Back to Links</a>
+</div>
+
+@if (isEdit)
+{
+    <div class="card">
+        <h2 class="section-heading">Quick Extend Expiry</h2>
+        <form class="extend-row" asp-area="Admin" asp-controller="Links" asp-action="ExtendExpiry" asp-route-id="@Model.LinkId" method="post">
+            <div class="field">
+                <label for="newExpiresAtIst">New Expiry Date &amp; Time (IST)</label>
+                <input id="newExpiresAtIst" name="newExpiresAtIst" type="datetime-local" value="@Model.ExpiresAtIst.ToString("yyyy-MM-ddTHH:mm")" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Extend Expiry</button>
+        </form>
+    </div>
+}
+
+<div class="card">
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+    {
+        <div class="alert alert-error" role="alert" asp-validation-summary="ModelOnly"></div>
+    }
+
+    <form method="post"
+          enctype="multipart/form-data"
+          asp-area="Admin"
+          asp-controller="Links"
+          asp-action="@(isEdit ? "Edit" : "Create")"
+          asp-route-id="@Model.LinkId"
+          novalidate>
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="TournamentId"></label>
+                <select asp-for="TournamentId" asp-items="Model.TournamentOptions"></select>
+                <span class="field-error" asp-validation-for="TournamentId"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Title"></label>
+                <input asp-for="Title" type="text" placeholder="e.g. Player Registration - Open Group" />
+                <span class="field-error" asp-validation-for="Title"></span>
+            </div>
+        </div>
+
+        <div class="field">
+            <label asp-for="Details"></label>
+            <textarea asp-for="Details" rows="6" placeholder="Dates, ground venue, entry fee, rules, prizes, contact person..."></textarea>
+            <span class="field-hint">Displayed on the public registration form with your exact line breaks. Marathi/Hindi supported.</span>
+            <span class="field-error" asp-validation-for="Details"></span>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="OpensAtIst"></label>
+                <input asp-for="OpensAtIst" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span class="field-hint">Leave blank to open immediately.</span>
+                <span class="field-error" asp-validation-for="OpensAtIst"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="ExpiresAtIst"></label>
+                <input asp-for="ExpiresAtIst" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span class="field-error" asp-validation-for="ExpiresAtIst"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="MaxRegistrations"></label>
+                <input asp-for="MaxRegistrations" type="number" min="1" placeholder="Unlimited" />
+                <span class="field-error" asp-validation-for="MaxRegistrations"></span>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="checkbox-row">
+                <input asp-for="IsOpen" type="checkbox" />
+                <span>Open for registrations</span>
+            </label>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="AgeCategoriesRaw"></label>
+                <textarea asp-for="AgeCategoriesRaw" rows="4" placeholder="Under-19: 8-19&#10;Open: 20-39&#10;Veterans: 40+"></textarea>
+                <span class="field-hint">One per line. Optional rules: <code>Name: min-max</code>, <code>Name: min+</code>, <code>Name: -max</code>, or just <code>Name</code>.</span>
+                <span class="field-error" asp-validation-for="AgeCategoriesRaw"></span>
+            </div>
+
+            <div>
+                <div class="field">
+                    <label asp-for="AgeOnDate"></label>
+                    <input asp-for="AgeOnDate" type="date" />
+                    <span class="field-hint">Date used to calculate player age for category checks. Defaults to today (IST) if blank.</span>
+                    <span class="field-error" asp-validation-for="AgeOnDate"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="TshirtSizesRaw"></label>
+                    <input asp-for="TshirtSizesRaw" type="text" />
+                    <span class="field-error" asp-validation-for="TshirtSizesRaw"></span>
+                </div>
+            </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="IdDocMode"></label>
+                <select asp-for="IdDocMode" asp-items="Html.GetEnumSelectList<IdDocMode>()"></select>
+                <span class="field-error" asp-validation-for="IdDocMode"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="IdDocLabel"></label>
+                <input asp-for="IdDocLabel" type="text" />
+                <span class="field-error" asp-validation-for="IdDocLabel"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="PurgeDocsAfterDays"></label>
+                <input asp-for="PurgeDocsAfterDays" type="number" min="1" placeholder="Manual only" />
+                <span class="field-hint">Optional lazy cleanup of sensitive ID documents after expiry.</span>
+                <span class="field-error" asp-validation-for="PurgeDocsAfterDays"></span>
+            </div>
+        </div>
+
+        <div class="field" id="logoSelectionBlock" data-tournaments-with-logo="@Model.TournamentIdsWithLogo">
+            <label>Form Logo</label>
+            <div class="radio-card-row">
+                <label class="radio-card" for="logoSourceTournament">
+                    <input id="logoSourceTournament" type="radio" name="LogoSource" value="tournament" @(Model.LogoSource != "custom" ? "checked" : "") />
+                    <span>Use Tournament Logo</span>
+                </label>
+                <label class="radio-card" for="logoSourceCustom">
+                    <input id="logoSourceCustom" type="radio" name="LogoSource" value="custom" @(Model.LogoSource == "custom" ? "checked" : "") />
+                    <span>Upload Custom Logo</span>
+                </label>
+            </div>
+
+            <div id="tournamentLogoPreviewWrap" class="logo-preview-box mt-1">
+                <img id="tournamentLogoPreviewImg" class="banner-preview" alt="Selected tournament logo preview" hidden />
+                <span id="tournamentLogoEmptyHint" class="field-hint" hidden>No logo uploaded for the selected tournament yet. Upload one on the Tournament page, or switch to &ldquo;Upload Custom Logo&rdquo;.</span>
+            </div>
+
+            <div id="customLogoUploadWrap" class="mt-1 @(Model.LogoSource == "custom" ? "" : "is-hidden")" @(Model.LogoSource == "custom" ? null : "hidden")>
+                @if (isEdit && Model.HasExistingBanner && Model.Slug is not null && Model.LogoSource == "custom")
+                {
+                    <div class="logo-preview-box">
+                        <img class="banner-preview" src="/r/@Model.Slug/banner" alt="Current custom logo" />
+                    </div>
+                }
+                <label asp-for="BannerFile"></label>
+                <input asp-for="BannerFile" id="customLogoInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" disabled="@(Model.LogoSource == "custom" ? null : "disabled")" />
+                <span class="field-hint">Overrides the tournament logo for this link only (JPG, PNG, WEBP, max 2 MB).</span>
+                <span class="field-error" asp-validation-for="BannerFile"></span>
+            </div>
+        </div>
+
+        <div class="btn-group mt-2">
+            <button type="submit" class="btn btn-primary">@(isEdit ? "Save Changes" : "Create Link")</button>
+            <a class="btn btn-secondary" asp-area="Admin" asp-controller="Links" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>

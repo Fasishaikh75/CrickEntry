@@ -1,0 +1,160 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CricEntry by SK Solutions — Cricket Tournament Registration</title>
+    <meta name="description" content="CricEntry by SK Solutions: shareable, mobile-first cricket tournament player registration links with PDF & Excel exports." />
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+</head>
+<body class="home-body">
+    <nav class="h-nav" aria-label="Primary">
+        <div class="h-nav-inner">
+            <a class="h-logo-link" asp-area="" asp-controller="Home" asp-action="Index">
+                <img class="h-logo-img" src="~/images/sk-solutions-logo.png" alt="SK Solutions - CricEntry" />
+            </a>
+            <div class="h-nav-actions">
+                <a class="h-link" href="#how-it-works">How It Works</a>
+                <a class="h-link" href="#features">Features</a>
+                <a class="h-link" href="/track">Track Status</a>
+                <a class="h-btn h-btn-gold h-btn-sm" asp-area="Admin" asp-controller="Account" asp-action="Login">Organiser Sign In</a>
+            </div>
+        </div>
+    </nav>
+
+    <header class="h-hero">
+        <div class="h-hero-inner">
+            <div>
+                <span class="h-eyebrow">Powered by SK Solutions</span>
+                <h1 class="h-title">Cricket Tournament Registrations Made <span class="gold">Effortless</span></h1>
+                <p class="h-lead">
+                    Create shareable, expiring registration links for WhatsApp. Players register in seconds from their phone — no login needed. Review entries and export clean Marathi &amp; English PDF and Excel sheets in one click.
+                </p>
+                <div class="h-cta-row">
+                    <a class="h-btn h-btn-gold" asp-area="Admin" asp-controller="Account" asp-action="Login">Organiser Sign In</a>
+                    <a class="h-btn h-btn-ghost" href="#features">Explore Features</a>
+                </div>
+            </div>
+
+            <aside class="h-showcase" aria-label="CricEntry preview">
+                <div class="h-showcase-logo-wrap">
+                    <img class="h-showcase-logo" src="~/images/sk-solutions-logo.png" alt="SK Solutions" />
+                </div>
+                <div class="h-mock-ticket">
+                    <div class="h-mock-label">Instant Player Slip</div>
+                    <div class="h-mock-code">REG-0001</div>
+                    <div class="h-mock-sub">Auto-numbered &middot; Race-safe &middot; IST Timestamped</div>
+                </div>
+                <div class="h-stat-strip">
+                    <div class="h-mini-stat"><strong>4G</strong><span>Mobile Fast</span></div>
+                    <div class="h-mini-stat"><strong>PDF</strong><span>Devanagari</span></div>
+                    <div class="h-mini-stat"><strong>XLSX</strong><span>3 Sheets</span></div>
+                </div>
+            </aside>
+        </div>
+    </header>
+
+    <main>
+        <section class="h-section" id="how-it-works">
+            <div class="h-sec-head">
+                <div class="h-sec-kicker">Simple 3-Step Workflow</div>
+                <h2 class="h-sec-title">From Link Creation to Final Jersey List</h2>
+                <p class="h-sec-sub">Built specifically for local cricket organisers across India.</p>
+            </div>
+            <div class="h-steps">
+                <article class="h-step-card">
+                    <div class="h-step-num">1</div>
+                    <h3>Create a Link</h3>
+                    <p>Set tournament edition, venue, expiry date &amp; time (IST), age categories, T-shirt sizes, and ID rules.</p>
+                </article>
+                <article class="h-step-card">
+                    <div class="h-step-num">2</div>
+                    <h3>Share on WhatsApp</h3>
+                    <p>Send the unique link or print the poster QR code. Players submit details, photo, and ID directly from mobile.</p>
+                </article>
+                <article class="h-step-card">
+                    <div class="h-step-num">3</div>
+                    <h3>Review &amp; Export</h3>
+                    <p>Flag duplicate jersey numbers, approve players, and download print-ready PDFs or 3-sheet Excel workbooks.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="h-section h-section-tight" id="features">
+            <div class="h-sec-head">
+                <div class="h-sec-kicker">Production-Grade Platform</div>
+                <h2 class="h-sec-title">Everything Your Committee Needs</h2>
+                <p class="h-sec-sub">Secure, reliable, fast on budget Android phones, and ready for serious tournaments.</p>
+            </div>
+            <div class="h-feat-grid">
+                <article class="h-feat">
+                    <div class="h-feat-icon" aria-hidden="true">&#9201;</div>
+                    <div>
+                        <h3>Server-Time Countdown</h3>
+                        <p>Live expiry timer synced with server time so wrong phone clocks never break deadlines.</p>
+                    </div>
+                </article>
+                <article class="h-feat">
+                    <div class="h-feat-icon" aria-hidden="true">&#128247;</div>
+                    <div>
+                        <h3>Smart Photo Compression</h3>
+                        <p>Auto-resizes photos on the phone before upload to save 4G data and strip EXIF/GPS metadata.</p>
+                    </div>
+                </article>
+                <article class="h-feat">
+                    <div class="h-feat-icon" aria-hidden="true">&#128196;</div>
+                    <div>
+                        <h3>Marathi &amp; Hindi PDF/Excel</h3>
+                        <p>Embedded Noto Sans Devanagari fonts render Marathi &amp; Hindi names cleanly with player thumbnails.</p>
+                    </div>
+                </article>
+                <article class="h-feat">
+                    <div class="h-feat-icon" aria-hidden="true">&#128274;</div>
+                    <div>
+                        <h3>Private ID Vault</h3>
+                        <p>ID documents stay outside public folders, Admin-only, audit-logged, with one-click purge after tournament.</p>
+                    </div>
+                </article>
+                <article class="h-feat">
+                    <div class="h-feat-icon" aria-hidden="true">&#128085;</div>
+                    <div>
+                        <h3>Live Jersey Preview</h3>
+                        <p>Players preview their uppercase name and number on the jersey back and duplicate numbers are auto-flagged.</p>
+                    </div>
+                </article>
+                <article class="h-feat">
+                    <div class="h-feat-icon" aria-hidden="true">&#128101;</div>
+                    <div>
+                        <h3>Team &amp; Staff Roles</h3>
+                        <p>Give volunteers read-only Staff access to view registrations and export sheets without delete permissions.</p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="h-section h-section-tight">
+            <div class="h-brand-band">
+                <div>
+                    <h2>Ready to launch your next tournament?</h2>
+                    <p>SK Solutions delivers clean, dependable digital tools for sports organisers, clubs, and local communities.</p>
+                </div>
+                <a class="h-btn h-btn-gold" asp-area="Admin" asp-controller="Account" asp-action="Login">Open Organiser Portal</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="h-footer">
+        <div class="h-footer-inner">
+            <span class="h-footer-brand">
+                <img class="h-footer-mark" src="~/images/sk-solutions-icon.png" alt="" aria-hidden="true" />
+                <span>&copy; 2026 SK Solutions &middot; CricEntry</span>
+            </span>
+            <span class="h-dev-credit">Developed by <strong>SK FASIUDDIN</strong></span>
+        </div>
+    </footer>
+</body>
+</html>

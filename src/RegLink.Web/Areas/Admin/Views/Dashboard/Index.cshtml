@@ -1,0 +1,171 @@
+@model RegLink.Application.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Live snapshot of tournaments, active links, player registrations, and team activity.</p>
+    </div>
+    <div class="btn-group">
+        @if (isAdmin)
+        {
+            <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Tournaments" asp-action="Create">+ Tournament</a>
+            <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Links" asp-action="Create">+ Registration Link</a>
+        }
+        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Links" asp-action="Index">Manage Links</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">Open Links</div>
+        <div class="stat-value">@Model.OpenLinkCount</div>
+        <div class="stat-note">@Model.ActiveLinkCount active total</div>
+    </div>
+    <div class="stat-card accent-blue">
+        <div class="stat-label">Total Players</div>
+        <div class="stat-value">@Model.TotalRegistrations</div>
+        <div class="stat-note">Across @Model.TournamentCount tournament(s)</div>
+    </div>
+    <div class="stat-card accent-gold">
+        <div class="stat-label">Pending Review</div>
+        <div class="stat-value">@Model.PendingCount</div>
+        <div class="stat-note">@Model.ApprovedCount approved</div>
+    </div>
+    <div class="stat-card accent-red">
+        <div class="stat-label">Duplicate Jerseys</div>
+        <div class="stat-value">@Model.DuplicateJerseyCount</div>
+        <div class="stat-note">@Model.RejectedCount rejected</div>
+    </div>
+</div>
+
+<div class="dash-grid dash-grid-2">
+    <section class="card">
+        <h2 class="section-heading">Players by Role</h2>
+        @if (Model.RoleBreakdown.Count == 0)
+        {
+            <p class="muted mb-0">No registrations yet. Share a link on WhatsApp to see player role analytics.</p>
+        }
+        else
+        {
+            @foreach (var item in Model.RoleBreakdown)
+            {
+                <div class="bar-row">
+                    <div class="bar-head"><span>@item.Label</span><strong>@item.Count (@item.Percent%)</strong></div>
+                    <progress class="bar-progress" value="@item.Percent" max="100" aria-label="@item.Label">@item.Percent%</progress>
+                </div>
+            }
+        }
+    </section>
+
+    <section class="card">
+        <h2 class="section-heading">Registration Status</h2>
+        @if (Model.TotalRegistrations == 0)
+        {
+            <p class="muted mb-0">Approval and rejection breakdown will appear as players register.</p>
+        }
+        else
+        {
+            @foreach (var item in Model.StatusBreakdown)
+            {
+                var fillClass = item.Label switch
+                {
+                    "Pending" => "gold",
+                    "Rejected" => "red",
+                    _ => ""
+                };
+                <div class="bar-row">
+                    <div class="bar-head"><span>@item.Label</span><strong>@item.Count (@item.Percent%)</strong></div>
+                    <progress class="bar-progress @fillClass" value="@item.Percent" max="100" aria-label="@item.Label">@item.Percent%</progress>
+                </div>
+            }
+        }
+    </section>
+</div>
+
+<div class="dash-grid dash-grid-wide">
+    <section class="card">
+        <div class="page-header mb-0">
+            <h2 class="section-heading">Top &amp; Active Links</h2>
+            <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Links" asp-action="Index">View All</a>
+        </div>
+        @if (Model.TopLinks.Count == 0)
+        {
+            <p class="muted mt-1 mb-0">No registration links created yet.</p>
+        }
+        else
+        {
+            <div class="table-wrap mt-1">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Link</th>
+                            <th>Status</th>
+                            <th>Players</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in Model.TopLinks)
+                        {
+                            var chipClass = l.Status switch
+                            {
+                                LinkStatus.Open => "chip-open",
+                                LinkStatus.Upcoming => "chip-upcoming",
+                                LinkStatus.Expired => "chip-expired",
+                                LinkStatus.Full => "chip-full",
+                                _ => "chip-closed"
+                            };
+                            <tr>
+                                <td>
+                                    <strong>@l.Title</strong>
+                                    <div class="muted">@l.TournamentName &middot; @l.TimeLeftText</div>
+                                </td>
+                                <td><span class="chip @chipClass">@l.Status.ToString().ToUpperInvariant()</span></td>
+                                <td class="nowrap"><strong>@l.ActiveCount</strong>@(l.MaxRegistrations.HasValue ? $" / {l.MaxRegistrations}" : "")</td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="Index" asp-route-linkId="@l.LinkId">Players</a>
+                                        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="ExportExcel" asp-route-linkId="@l.LinkId">XLSX</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="card">
+        <div class="page-header mb-0">
+            <h2 class="section-heading">Recent Activity</h2>
+            @if (isAdmin)
+            {
+                <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index">Audit Log</a>
+            }
+        </div>
+        @if (Model.RecentActivity.Count == 0)
+        {
+            <p class="muted mt-1 mb-0">No activity logged yet.</p>
+        }
+        else
+        {
+            <ul class="activity-list mt-1">
+                @foreach (var act in Model.RecentActivity)
+                {
+                    <li class="activity-item">
+                        <div>
+                            <span class="chip">@act.Action</span>
+                            <div class="muted">@act.Username &middot; @act.EntityType @(act.EntityId is not null ? $"#{act.EntityId}" : "")</div>
+                        </div>
+                        <span class="activity-time">@IstTime.FormatIst(act.AtUtc, "dd MMM HH:mm")</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

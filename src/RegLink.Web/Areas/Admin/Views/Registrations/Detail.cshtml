@@ -1,0 +1,118 @@
+@model Registration
+@{
+    var regCode = $"REG-{Model.RegNumber:D4}";
+    ViewData["Title"] = $"{regCode} - {Model.FullName}";
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+    var hasDup = (bool)(ViewData["HasDuplicateJersey"] ?? false);
+    var age = (int)(ViewData["Age"] ?? 0);
+    var chipClass = Model.Status switch
+    {
+        RegistrationStatus.Approved => "chip-approved",
+        RegistrationStatus.Rejected => "chip-rejected",
+        _ => "chip-pending"
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.FullName <span class="muted">(@regCode)</span></h1>
+        <p class="page-subtitle">@Model.Link.Tournament.Name &middot; @Model.Link.Title</p>
+    </div>
+    <div class="btn-group">
+        <span class="chip @chipClass">@Model.Status.ToDbValue()</span>
+        @if (hasDup)
+        {
+            <span class="chip chip-dup">DUPLICATE JERSEY #@Model.TshirtNumber</span>
+        }
+        @if (isAdmin)
+        {
+            <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="Edit" asp-route-id="@Model.RegistrationId">Edit Details</a>
+        }
+        <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="Index" asp-route-linkId="@Model.LinkId">Back to List</a>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <aside class="card">
+        <img class="player-photo-lg" src="@Url.Action("Photo", "Registrations", new { area = "Admin", id = Model.RegistrationId })" alt="@Model.FullName photo" />
+        <p class="muted mt-0 mb-0 text-center">Submitted @IstTime.FormatIst(Model.SubmittedAtUtc)</p>
+
+        @if (Model.IdDocPath is not null)
+        {
+            <hr class="divider" />
+            @if (isAdmin)
+            {
+                <a class="btn btn-secondary btn-block btn-sm" asp-area="Admin" asp-controller="Registrations" asp-action="IdDoc" asp-route-id="@Model.RegistrationId">
+                    Download @Model.Link.IdDocLabel (Audit Logged)
+                </a>
+            }
+            else
+            {
+                <p class="muted mb-0">ID document is restricted to Admin accounts only.</p>
+            }
+        }
+    </aside>
+
+    <div>
+        <div class="card">
+            <h2 class="section-heading">Player Information</h2>
+            <dl class="kv-list">
+                <div class="kv-item"><dt>Registration No</dt><dd><strong>@regCode</strong></dd></div>
+                <div class="kv-item"><dt>Player Role</dt><dd>@Model.PlayerRole</dd></div>
+                <div class="kv-item"><dt>City</dt><dd>@Model.Taluka</dd></div>
+                <div class="kv-item"><dt>Date of Birth</dt><dd>@Model.DateOfBirth.ToString("dd MMM yyyy") (@age yrs)</dd></div>
+                <div class="kv-item"><dt>Age Category</dt><dd>@Model.AgeCategory</dd></div>
+                @if (Model.Link.Tournament.EditionNumber >= 2)
+                {
+                    <div class="kv-item"><dt>Played Before</dt><dd>@(Model.PlayedBefore == true ? "Yes" : Model.PlayedBefore == false ? "No" : "-")</dd></div>
+                }
+                <div class="kv-item"><dt>Contact Number</dt><dd>@Model.ContactNo</dd></div>
+                <div class="kv-item"><dt>CricHeroes</dt><dd>@(Model.HasCricHeroes ? $"Yes ({Model.CricHeroesMobile})" : "No")</dd></div>
+                <div class="kv-item"><dt>T-Shirt Name / # / Size</dt><dd><strong>@Model.TshirtName</strong> &middot; #@Model.TshirtNumber &middot; @Model.TshirtSize</dd></div>
+                <div class="kv-item"><dt>Lower Waist / Length</dt><dd>@Model.LowerWaistSize.ToString("0.#")&Prime; / @Model.LowerHeight.ToString("0.#")&Prime;</dd></div>
+                <div class="kv-item"><dt>Address</dt><dd>@Model.Address</dd></div>
+                <div class="kv-item"><dt>Achievements</dt><dd>@(string.IsNullOrWhiteSpace(Model.Achievements) ? "-" : Model.Achievements)</dd></div>
+                <div class="kv-item"><dt>Consent</dt><dd>Agreed at @IstTime.FormatIst(Model.ConsentAtUtc)</dd></div>
+            </dl>
+        </div>
+
+        @if (Model.ReviewedAtUtc.HasValue)
+        {
+            <div class="card">
+                <h2 class="section-heading">Review History</h2>
+                <p class="mb-0">
+                    Marked <strong>@Model.Status.ToDbValue()</strong> by <strong>@(Model.Reviewer?.Username ?? "-")</strong>
+                    on @IstTime.FormatIst(Model.ReviewedAtUtc.Value).
+                    @if (!string.IsNullOrWhiteSpace(Model.ReviewReason))
+                    {
+                        <br /><span>Reason: @Model.ReviewReason</span>
+                    }
+                </p>
+            </div>
+        }
+
+        @if (isAdmin)
+        {
+            <div class="card">
+                <h2 class="section-heading">Review Decision</h2>
+                <form method="post" asp-area="Admin" asp-controller="Registrations" asp-action="UpdateStatus">
+                    <input type="hidden" name="id" value="@Model.RegistrationId" />
+                    <div class="field">
+                        <label for="reviewReason">Optional Reason / Note</label>
+                        <input id="reviewReason" name="reason" type="text" maxlength="300" value="@Model.ReviewReason" placeholder="e.g. Aadhaar verified / Unclear photo" />
+                    </div>
+                    <div class="btn-group">
+                        <button type="submit" name="status" value="Approved" class="btn btn-primary">Approve</button>
+                        <button type="submit" name="status" value="Pending" class="btn btn-secondary">Mark Pending</button>
+                        <button type="submit" name="status" value="Rejected" class="btn btn-danger">Reject</button>
+                    </div>
+                </form>
+
+                <hr class="divider" />
+                <form method="post" asp-area="Admin" asp-controller="Registrations" asp-action="Delete" asp-route-id="@Model.RegistrationId" asp-route-linkId="@Model.LinkId" data-confirm="Soft-delete registration @regCode?">
+                    <button type="submit" class="btn btn-danger btn-sm">Soft Delete Registration</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,106 @@
+@model IReadOnlyList<AuditLog>
+@{
+    ViewData["Title"] = "Audit Log";
+    var page = (int)(ViewData["Page"] ?? 1);
+    var pageSize = (int)(ViewData["PageSize"] ?? 50);
+    var totalPages = (int)(ViewData["TotalPages"] ?? 1);
+    var totalCount = (int)(ViewData["TotalCount"] ?? 0);
+    var actionFilter = ViewData["ActionFilter"] as string;
+    var entityFilter = ViewData["EntityFilter"] as string;
+    var actions = (IReadOnlyList<string>)(ViewData["Actions"] ?? Array.Empty<string>());
+}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Audit Log</h1>
+        <p class="page-subtitle">@totalCount recorded events (most recent first, times in IST). Raw IPs are never stored.</p>
+    </div>
+</div>
+
+<div class="card">
+    <form class="filter-bar" method="get" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index">
+        <div class="field">
+            <label for="aFilter">Action</label>
+            <select id="aFilter" name="actionFilter">
+                <option value="">All Actions</option>
+                @foreach (var act in actions)
+                {
+                    <option value="@act" selected="@(actionFilter == act ? "selected" : null)">@act</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="eFilter">Entity Type</label>
+            <select id="eFilter" name="entityFilter">
+                <option value="">All Entities</option>
+                @foreach (var ent in new[] { "AdminUser", "Tournament", "RegistrationLink", "Registration" })
+                {
+                    <option value="@ent" selected="@(entityFilter == ent ? "selected" : null)">@ent</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="psFilter">Page Size</label>
+            <select id="psFilter" name="pageSize" data-autosubmit="true">
+                @foreach (var ps in new[] { 25, 50, 100, 200 })
+                {
+                    <option value="@ps" selected="@(pageSize == ps ? "selected" : null)">@ps per page</option>
+                }
+            </select>
+        </div>
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+@if (Model.Count == 0)
+{
+    <p class="muted mb-0">No audit events match your filter.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Time (IST)</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Entity</th>
+                    <th>Details</th>
+                    <th>IP Hash</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="nowrap">@IstTime.FormatIst(item.AtUtc, "dd MMM yyyy HH:mm:ss")</td>
+                        <td>@(item.Admin?.Username ?? "system")</td>
+                        <td><span class="chip">@item.Action</span></td>
+                        <td>@item.EntityType @(item.EntityId is not null ? $"#{item.EntityId}" : "")</td>
+                        <td class="mono">@(item.DetailsJson ?? "-")</td>
+                        <td class="mono">@item.IpHash[..Math.Min(12, item.IpHash.Length)]&hellip;</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pager">
+        <span>Page @(page) of @(totalPages)</span>
+        <div class="btn-group">
+            @if (page > 1)
+            {
+                <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index" asp-route-actionFilter="@actionFilter" asp-route-entityFilter="@entityFilter" asp-route-pageSize="@pageSize" asp-route-page="@(page - 1)">Previous</a>
+            }
+            @if (page < totalPages)
+            {
+                <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index" asp-route-actionFilter="@actionFilter" asp-route-entityFilter="@entityFilter" asp-route-pageSize="@pageSize" asp-route-page="@(page + 1)">Next</a>
+            }
+        </div>
+    </div>
+}
+</div>

@@ -1,0 +1,259 @@
+@model IReadOnlyList<RegLink.Application.Models.MatchListItem>
+@using RegLink.Domain.Helpers
+@{
+    ViewData["Title"] = "Fixtures & Live Scoring";
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+    var tournaments = (IReadOnlyList<RegLink.Application.Models.TournamentListItem>)(ViewData["Tournaments"] ?? Array.Empty<RegLink.Application.Models.TournamentListItem>());
+    var allTeams = (IReadOnlyList<RegLink.Application.Models.ScoringTeamPickerItem>)(ViewData["Teams"] ?? Array.Empty<RegLink.Application.Models.ScoringTeamPickerItem>());
+    var selectedTournamentId = ViewData["SelectedTournamentId"] as int?;
+
+    var teamCountsByTourn = allTeams.GroupBy(t => t.TournamentId).ToDictionary(g => g.Key, g => g.Count());
+    var readyTournaments = tournaments.Where(t => teamCountsByTourn.GetValueOrDefault(t.TournamentId) >= 2).ToList();
+
+    var selectedTournament = selectedTournamentId.HasValue
+        ? tournaments.FirstOrDefault(t => t.TournamentId == selectedTournamentId.Value)
+        : null;
+    var scopedTeams = selectedTournamentId.HasValue
+        ? allTeams.Where(t => t.TournamentId == selectedTournamentId.Value).ToList()
+        : new List<RegLink.Application.Models.ScoringTeamPickerItem>();
+
+    var liveMatches = Model.Where(m => m.Status == MatchStatus.Live).ToList();
+    var scheduledMatches = Model.Where(m => m.Status == MatchStatus.Scheduled).ToList();
+    var completedMatches = Model.Where(m => m.Status == MatchStatus.Completed).ToList();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@(selectedTournament is not null ? $"{selectedTournament.Name} — Matches" : "Fixtures & Live Scoring")</h1>
+        <p class="page-subtitle">Organise tournament-wise schedules (6, 8, or any number of teams), auto-generate fixtures, score ball-by-ball, and track Points Tables.</p>
+    </div>
+    @if (selectedTournament is not null && scopedTeams.Count >= 2)
+    {
+        <div class="btn-group">
+            <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Scoring" asp-action="Standings" asp-route-tournamentId="@selectedTournament.TournamentId">Points Table &amp; Caps</a>
+        </div>
+    }
+</div>
+
+<!-- Tournament Filter Pills -->
+<section class="card">
+    <div class="btn-group">
+        <a class="btn @(selectedTournamentId is null ? "btn-primary" : "btn-secondary") btn-sm"
+           asp-area="Admin" asp-controller="Scoring" asp-action="Index">
+            All Tournaments
+        </a>
+        @foreach (var t in tournaments)
+        {
+            var cnt = teamCountsByTourn.GetValueOrDefault(t.TournamentId);
+            var isSelected = selectedTournamentId == t.TournamentId;
+            <a class="btn @(isSelected ? "btn-primary" : "btn-secondary") btn-sm"
+               asp-area="Admin" asp-controller="Scoring" asp-action="Index" asp-route-tournamentId="@t.TournamentId">
+                @t.Name (@cnt @(cnt == 1 ? "team" : "teams"))
+            </a>
+        }
+    </div>
+</section>
+
+@if (selectedTournament is null && isAdmin)
+{
+    <section class="card">
+        <h2 class="section-heading">Pick a Tournament to Arrange Matches</h2>
+        @if (readyTournaments.Count == 0)
+        {
+            <p class="muted mb-0">Add at least 2 teams inside <strong>Live Auction</strong> for a tournament first, then click it above to auto-generate Round-Robin, Groups, or Knockout fixtures!</p>
+        }
+        else
+        {
+            <p class="muted mb-0">Select any tournament pill above to auto-generate fixtures (Round-Robin, Group A/B, Knockout, Semi-Finals, Final) or add a single match without mixing teams from other tournaments.</p>
+        }
+    </section>
+}
+else if (selectedTournament is not null && isAdmin)
+{
+    if (scopedTeams.Count < 2)
+    {
+        <section class="card">
+            <h2 class="section-heading">Need Teams First</h2>
+            <p class="muted"><strong>@selectedTournament.Name</strong> currently has <strong>@scopedTeams.Count team(s)</strong>. Add at least 2 teams in Live Auction to generate fixtures and score matches.</p>
+            <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="OpenForTournament" asp-route-tournamentId="@selectedTournament.TournamentId">Open Auction Setup</a>
+        </section>
+    }
+    else
+    {
+        <!-- Auto Fixture Generator -->
+        <section class="card" id="fixtureGenCard" data-team-count="@scopedTeams.Count">
+            <div class="page-header mb-0">
+                <div>
+                    <h2 class="section-heading mb-0">⚡ Auto-Generate Fixtures (@scopedTeams.Count Teams)</h2>
+                    <p class="muted mt-0 mb-0" id="fixturePreviewText">Balanced schedule with automatic time slots &amp; duplicate protection.</p>
+                </div>
+            </div>
+
+            <form class="mt-2" method="post" asp-area="Admin" asp-controller="Scoring" asp-action="GenerateFixtures">
+                <input type="hidden" name="TournamentId" value="@selectedTournament.TournamentId" />
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="fxFormat">Tournament Format</label>
+                        <select id="fxFormat" name="Format" required>
+                            <option value="1">Round-Robin League (Everyone plays everyone)</option>
+                            <option value="2">Two Groups (Group A &amp; Group B League)</option>
+                            <option value="3">Knockout Round 1 (Elimination)</option>
+                            <option value="4" disabled="@(scopedTeams.Count < 4 ? "disabled" : null)">Semi-Finals (Top 4 from Points Table)</option>
+                            <option value="5">Grand Final (Top 2 from Points Table)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="fxOvers">Overs / Match</label>
+                        <input id="fxOvers" name="OversPerInnings" type="number" min="1" max="50" value="6" required />
+                    </div>
+                    <div class="field">
+                        <label for="fxStart">First Match Start IST (optional)</label>
+                        <input id="fxStart" name="FirstMatchStartIst" type="datetime-local" />
+                    </div>
+                    <div class="field">
+                        <label for="fxGap">Gap Between Matches (mins)</label>
+                        <input id="fxGap" name="SlotMinutes" type="number" min="15" max="480" value="60" />
+                    </div>
+                    <div class="field">
+                        <label for="fxVenue">Venue (optional)</label>
+                        <input id="fxVenue" name="Venue" type="text" maxlength="160" placeholder="@selectedTournament.Venue" />
+                    </div>
+                </div>
+                <div class="btn-group mt-1">
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="ShuffleTeams" value="true" checked />
+                        <span>Shuffle teams randomly for fair fixtures</span>
+                    </label>
+                    <button type="submit" class="btn btn-primary btn-sm">Generate Schedule</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Manual Single Match (Scoped to this tournament only!) -->
+        <section class="card">
+            <h2 class="section-heading">+ Add Single Match Manually</h2>
+            <form method="post" asp-area="Admin" asp-controller="Scoring" asp-action="Create">
+                <input type="hidden" name="TournamentId" value="@selectedTournament.TournamentId" />
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="mTeamA">Team A</label>
+                        <select id="mTeamA" name="TeamAId" required>
+                            <option value="">-- Select Team A --</option>
+                            @foreach (var t in scopedTeams)
+                            {
+                                <option value="@t.TeamId">@t.TeamName (@t.SquadSize players)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="mTeamB">Team B</label>
+                        <select id="mTeamB" name="TeamBId" required>
+                            <option value="">-- Select Team B --</option>
+                            @foreach (var t in scopedTeams)
+                            {
+                                <option value="@t.TeamId">@t.TeamName (@t.SquadSize players)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="mOvers">Overs</label>
+                        <input id="mOvers" name="OversPerInnings" type="number" min="1" max="50" value="6" required />
+                    </div>
+                    <div class="field">
+                        <label for="mTitle">Match Label (optional)</label>
+                        <input id="mTitle" name="Title" type="text" maxlength="150" placeholder="e.g. Eliminator / Friendly" />
+                    </div>
+                    <div class="field">
+                        <label for="mTime">Start Time IST (optional)</label>
+                        <input id="mTime" name="ScheduledAtIst" type="datetime-local" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-sm">Create Match &amp; Open Scorer</button>
+            </form>
+        </section>
+    }
+}
+
+@{
+    async Task RenderMatchGroup(string heading, List<RegLink.Application.Models.MatchListItem> items)
+    {
+        if (items.Count == 0) return;
+        <div class="mt-2">
+            <h2 class="section-heading">@heading (@items.Count)</h2>
+            <div class="link-card-grid">
+                @foreach (var m in items)
+                {
+                    var chipClass = m.Status switch
+                    {
+                        MatchStatus.Live => "chip-open",
+                        MatchStatus.Completed => "chip-closed",
+                        _ => "chip-upcoming"
+                    };
+                    <article class="card">
+                        <div class="link-card-top">
+                            <div>
+                                <h3 class="link-title">@m.Title</h3>
+                                <div class="muted">@m.TournamentName &middot; @m.OversPerInnings ov@(m.ScheduledIst is not null ? $" · {m.ScheduledIst}" : "")</div>
+                            </div>
+                            <span class="chip @chipClass">@m.Status.Display().ToUpperInvariant()</span>
+                        </div>
+
+                        <div class="mt-1">
+                            <div>
+                                <span class="chip chip-team" data-team-color="@m.TeamAColor">@m.TeamAName</span>
+                                <span class="muted">vs</span>
+                                <span class="chip chip-team" data-team-color="@m.TeamBColor">@m.TeamBName</span>
+                            </div>
+                            @if (!string.IsNullOrEmpty(m.Innings1Summary) || !string.IsNullOrEmpty(m.Innings2Summary))
+                            {
+                                <div class="link-meta mt-1">
+                                    @if (!string.IsNullOrEmpty(m.Innings1Summary)) { <span><strong>1st Inn:</strong> @m.Innings1Summary</span> }
+                                    @if (!string.IsNullOrEmpty(m.Innings2Summary)) { <span><strong>2nd Inn:</strong> @m.Innings2Summary</span> }
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(m.ResultText))
+                            {
+                                <div class="mt-1"><strong>@m.ResultText</strong></div>
+                            }
+                        </div>
+
+                        <div class="link-actions mt-2">
+                            <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Scoring" asp-action="Scorer" asp-route-id="@m.MatchId">
+                                @(m.Status == MatchStatus.Completed ? "View / Undo" : m.Status == MatchStatus.Live ? "Resume Scorer" : "Start Match")
+                            </a>
+                            <a class="btn btn-secondary btn-sm" href="/score/@m.PublicCode" target="_blank" rel="noopener">Scoreboard</a>
+                            <button type="button" class="btn btn-secondary btn-sm" data-copy-url="@($"{Context.Request.Scheme}://{Context.Request.Host}/score/{m.PublicCode}")">Copy Link</button>
+                            @if (isAdmin && m.Status == MatchStatus.Scheduled)
+                            {
+                                <form class="inline-form" method="post" asp-area="Admin" asp-controller="Scoring" asp-action="DeleteMatch" asp-route-id="@m.MatchId" data-confirm="Delete scheduled match '@m.Title'?">
+                                    @if (selectedTournamentId.HasValue)
+                                    {
+                                        <input type="hidden" name="tournamentId" value="@selectedTournamentId.Value" />
+                                    }
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                </form>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        </div>
+    }
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card hero mt-2">
+        <p class="muted mb-0">
+            @(selectedTournament is not null
+                ? $"No matches scheduled yet for {selectedTournament.Name}. Use Auto-Generate Fixtures above to build the full schedule in one click!"
+                : "No matches scheduled yet. Pick a tournament above to generate fixtures.")
+        </p>
+    </div>
+}
+else
+{
+    await RenderMatchGroup("🔴 Live Now", liveMatches);
+    await RenderMatchGroup("📅 Scheduled / Upcoming", scheduledMatches);
+    await RenderMatchGroup("🏆 Completed", completedMatches);
+}

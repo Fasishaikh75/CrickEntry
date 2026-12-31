@@ -1,0 +1,108 @@
+@model IReadOnlyList<RegLink.Application.Models.AuctionListItem>
+@{
+    ViewData["Title"] = "Live Auction";
+    var isAdmin = User.IsInRole(UserRoleValues.Admin);
+    var tournaments = (IReadOnlyList<RegLink.Application.Models.TournamentListItem>)(ViewData["Tournaments"] ?? Array.Empty<RegLink.Application.Models.TournamentListItem>());
+    var usedTournamentIds = Model.Select(a => a.TournamentId).ToHashSet();
+    var availableTournaments = tournaments.Where(t => !usedTournamentIds.Contains(t.TournamentId)).ToList();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Live Player Auctions</h1>
+        <p class="page-subtitle">Digital chit/bowl auction integrated directly with your tournament registrations.</p>
+    </div>
+</div>
+
+@if (isAdmin && availableTournaments.Count > 0)
+{
+    <section class="card">
+        <h2 class="section-heading">Start New Auction from Tournament</h2>
+        <form method="post" asp-area="Admin" asp-controller="Auction" asp-action="Create">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="aTourn">Tournament</label>
+                    <select id="aTourn" name="TournamentId" required>
+                        @foreach (var t in availableTournaments)
+                        {
+                            <option value="@t.TournamentId">@t.Name (@t.RegistrationCount player(s))</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="aTitle">Auction Title (optional)</label>
+                    <input id="aTitle" name="Title" type="text" maxlength="150" placeholder="Auto-filled from tournament name" />
+                </div>
+                <div class="field">
+                    <label for="aPurse">Starting Points / Captain</label>
+                    <input id="aPurse" name="StartingPoints" type="number" min="10" max="1000000" value="1000" required />
+                </div>
+                <div class="field">
+                    <label for="aBase">Base Bid</label>
+                    <input id="aBase" name="BaseBid" type="number" min="0" value="10" required />
+                </div>
+            </div>
+            <div class="btn-group mt-1">
+                <label class="checkbox-row">
+                    <input type="checkbox" name="ApprovedOnly" value="true" />
+                    <span>Pull Approved players only (default: all non-rejected)</span>
+                </label>
+                <button type="submit" class="btn btn-primary">Create Auction &amp; Fill Bowl</button>
+            </div>
+        </form>
+    </section>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card hero mt-2">
+        <p class="muted mb-0">
+            @if (tournaments.Count == 0)
+            {
+                <span>Create a tournament with registered players first, then start its auction here.</span>
+            }
+            else
+            {
+                <span>No auctions created yet. Choose a tournament above to pull its players into the bowl!</span>
+            }
+        </p>
+    </div>
+}
+else
+{
+    <div class="link-card-grid mt-2">
+        @foreach (var a in Model)
+        {
+            var chipClass = a.Status switch
+            {
+                AuctionStatus.Live => "chip-open",
+                AuctionStatus.Completed => "chip-closed",
+                _ => "chip-upcoming"
+            };
+            <article class="card">
+                <div class="link-card-top">
+                    <div>
+                        <h2 class="link-title">@a.Title</h2>
+                        <div class="muted">@a.TournamentName@(a.EditionNumber > 1 ? $" (Edition {a.EditionNumber})" : "")</div>
+                    </div>
+                    <span class="chip @chipClass">@a.Status.Display().ToUpperInvariant()</span>
+                </div>
+
+                <div class="link-meta">
+                    <span><strong>Purse/Captain:</strong> @a.StartingPoints pts</span>
+                    <span><strong>Teams:</strong> @a.TeamCount</span>
+                    <span><strong>In Bowl:</strong> @a.InBowlCount</span>
+                    <span><strong>Sold:</strong> @a.SoldCount</span>
+                    <span><strong>Unsold:</strong> @a.UnsoldCount</span>
+                </div>
+
+                <div class="link-actions">
+                    <a class="btn btn-primary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="Live" asp-route-id="@a.AuctionId">Open Live Screen (TV)</a>
+                    <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="Setup" asp-route-id="@a.AuctionId">Setup &amp; Teams</a>
+                    <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="Results" asp-route-id="@a.AuctionId">Teams &amp; Results</a>
+                    <a class="btn btn-secondary btn-sm" asp-area="Admin" asp-controller="Auction" asp-action="ExportExcel" asp-route-id="@a.AuctionId">Export Excel</a>
+                </div>
+            </article>
+        }
+    </div>
+}

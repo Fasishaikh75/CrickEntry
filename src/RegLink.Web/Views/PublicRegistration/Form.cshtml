@@ -1,0 +1,363 @@
+@model RegLink.Web.Models.PublicRegistrationViewModel
+@using RegLink.Domain.Enums
+@using RegLink.Domain.Helpers
+@{
+    Layout = null;
+    string? Err(string key) => Model.FieldErrors.TryGetValue(key, out var msg) ? msg : null;
+    var serverNowMs = new DateTimeOffset(DateTime.SpecifyKind(Model.ServerNowUtc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+    var expiresMs = new DateTimeOffset(DateTime.SpecifyKind(Model.ExpiresAtUtc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+    var hasErrors = Model.FieldErrors.Count > 0 || !string.IsNullOrWhiteSpace(Model.BannerError);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@Model.LinkTitle - @Model.TournamentName</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <meta name="description" content="Player registration for @Model.TournamentName - @Model.LinkTitle" />
+    <link rel="stylesheet" href="~/css/public-reg.css" asp-append-version="true" />
+</head>
+<body class="reg-body" data-slug="@Model.Slug">
+    <header class="hero-stage">
+        <div class="hero-inner">
+            <div class="hero-topbar">
+                <span class="hero-brand">
+                    <span class="hero-brand-badge"><img class="hero-brand-img" src="~/images/sk-solutions-icon.png" alt="SK Solutions" /></span>
+                    <span class="hero-brand-text">
+                        <span class="hero-brand-name">CricEntry</span>
+                        <span class="hero-brand-sub">by SK Solutions</span>
+                    </span>
+                </span>
+                <span class="live-pill">
+                    <span class="live-dot" aria-hidden="true"></span>
+                    <span>OPEN NOW</span>
+                </span>
+            </div>
+
+            @if (Model.HasBanner)
+            {
+                <div class="hero-banner-wrap">
+                    <img class="hero-banner" src="/r/@Model.Slug/banner" alt="@Model.TournamentName logo" />
+                </div>
+            }
+
+            <h1 class="hero-tournament">@Model.TournamentName@(Model.EditionNumber > 1 ? $" · Edition {Model.EditionNumber}" : "")</h1>
+            <p class="hero-link-title">@Model.LinkTitle</p>
+
+            <div class="hero-meta-row">
+                <span class="meta-pill">&#128205; @Model.Venue</span>
+                @if (Model.StartDate.HasValue && Model.EndDate.HasValue)
+                {
+                    <span class="meta-pill">&#128197; @($"{Model.StartDate:dd MMM} – {Model.EndDate:dd MMM yyyy}")</span>
+                }
+                else if (Model.StartDate.HasValue)
+                {
+                    <span class="meta-pill">&#128197; @($"{Model.StartDate:dd MMM yyyy}")</span>
+                }
+                @if (Model.MaxRegistrations.HasValue)
+                {
+                    <span class="meta-pill">&#128101; @Model.ActiveCount / @Model.MaxRegistrations registered</span>
+                }
+                <a class="meta-pill meta-pill-link" href="/r/@Model.Slug/status">Already registered? Track Status &rarr;</a>
+            </div>
+
+            <div class="countdown-panel"
+                 id="countdownPanel"
+                 data-server-now-ms="@serverNowMs"
+                 data-expires-ms="@expiresMs"
+                 role="timer"
+                 aria-live="off">
+                <div class="countdown-label">Registration Closes In</div>
+                <div class="countdown-grid">
+                    <div class="cd-tile"><span class="cd-num" id="cdDays">--</span><span class="cd-unit">Days</span></div>
+                    <div class="cd-tile"><span class="cd-num" id="cdHours">--</span><span class="cd-unit">Hrs</span></div>
+                    <div class="cd-tile"><span class="cd-num" id="cdMins">--</span><span class="cd-unit">Min</span></div>
+                    <div class="cd-tile"><span class="cd-num" id="cdSecs">--</span><span class="cd-unit">Sec</span></div>
+                </div>
+                <div class="cd-sub" id="cdSub">Deadline: @IstTime.FormatIst(Model.ExpiresAtUtc)</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="reg-main">
+        @if (!string.IsNullOrWhiteSpace(Model.Details))
+        {
+            <section class="reg-card details-box delay-1" aria-label="Tournament details">
+                <p class="details-text">@Model.Details</p>
+            </section>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.BannerError))
+        {
+            <div class="reg-alert" role="alert">@Model.BannerError</div>
+        }
+
+        <form id="regForm"
+              method="post"
+              enctype="multipart/form-data"
+              action="/r/@Model.Slug"
+              data-has-errors="@(hasErrors ? "true" : "false")"
+              novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="formToken" value="@Model.FormToken" />
+
+            <!-- Honeypot field for bots -->
+            <div class="hp-field" aria-hidden="true">
+                <label for="hp_website">Website</label>
+                <input id="hp_website" name="Input.Website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <section class="reg-card delay-1">
+                <div class="r-field">
+                    <label class="r-label" for="fullName">Full name<span class="req">*</span></label>
+                    <input id="fullName" name="Input.FullName" type="text" class="r-input @(Err("FullName") is not null ? "invalid" : "")"
+                           value="@Model.Input.FullName" maxlength="100" required data-draft="fullName" placeholder="English or मराठी / हिंदी" />
+                    @if (Err("FullName") is string e3) { <span class="r-error">@e3</span> }
+                </div>
+
+                <div class="r-field">
+                    <span class="r-label">Player role<span class="req">*</span></span>
+                    <div class="role-grid">
+                        @foreach (var role in PlayerRoleValues.All)
+                        {
+                            var id = $"role_{role.Replace("-", "")}";
+                            var isChecked = string.Equals(Model.Input.PlayerRole, role, StringComparison.Ordinal);
+                            <label class="role-option" for="@id">
+                                <input id="@id" type="radio" name="Input.PlayerRole" value="@role" @(isChecked ? "checked" : "") data-draft="playerRole" required />
+                                <span class="role-card">@role</span>
+                            </label>
+                        }
+                    </div>
+                    @if (Err("PlayerRole") is string e4) { <span class="r-error">@e4</span> }
+                </div>
+
+                <div class="r-row">
+                    <div class="r-field">
+                        <label class="r-label" for="dobInput">Date of birth<span class="req">*</span></label>
+                        <input id="dobInput" name="Input.DateOfBirth" type="date"
+                               class="r-input @(Err("DateOfBirth") is not null ? "invalid" : "")"
+                               value="@(Model.Input.DateOfBirth?.ToString("yyyy-MM-dd"))"
+                               data-age-on="@Model.AgeOnDate.ToString("yyyy-MM-dd")"
+                               data-draft="dob" required />
+                        <span class="r-hint">Age calculated as of @Model.AgeOnDate.ToString("dd MMM yyyy")</span>
+                        <span class="age-pill" id="ageOutput"></span>
+                        @if (Err("DateOfBirth") is string e5) { <span class="r-error">@e5</span> }
+                    </div>
+
+                    <div class="r-field">
+                        <label class="r-label" for="categorySelect">Age category<span class="req">*</span></label>
+                        <select id="categorySelect" name="Input.AgeCategory"
+                                class="r-select @(Err("AgeCategory") is not null ? "invalid" : "")"
+                                data-draft="ageCategory" required>
+                            <option value="">Select category</option>
+                            @foreach (var cat in Model.AgeCategories)
+                            {
+                                var selected = string.Equals(Model.Input.AgeCategory, cat.Name, StringComparison.Ordinal);
+                                var rangeText = cat.MinAge.HasValue && cat.MaxAge.HasValue ? $" ({cat.MinAge}–{cat.MaxAge} yrs)"
+                                    : cat.MinAge.HasValue ? $" ({cat.MinAge}+ yrs)"
+                                    : cat.MaxAge.HasValue ? $" (up to {cat.MaxAge} yrs)"
+                                    : "";
+                                <option value="@cat.Name"
+                                        data-min="@cat.MinAge"
+                                        data-max="@cat.MaxAge"
+                                        selected="@(selected ? "selected" : null)">@cat.Name@rangeText</option>
+                            }
+                        </select>
+                        @if (Err("AgeCategory") is string e6) { <span class="r-error">@e6</span> }
+                    </div>
+                </div>
+
+                @if (Model.EditionNumber >= 2)
+                {
+                    <div class="r-field">
+                        <span class="r-label">Have you played this tournament before?<span class="req">*</span></span>
+                        <div class="yn-group">
+                            <label class="yn-option" for="playedYes">
+                                <input id="playedYes" type="radio" name="Input.PlayedBefore" value="true" @(Model.Input.PlayedBefore == true ? "checked" : "") data-draft="playedBefore" required />
+                                <span class="yn-btn">Yes</span>
+                            </label>
+                            <label class="yn-option" for="playedNo">
+                                <input id="playedNo" type="radio" name="Input.PlayedBefore" value="false" @(Model.Input.PlayedBefore == false ? "checked" : "") data-draft="playedBefore" required />
+                                <span class="yn-btn">No</span>
+                            </label>
+                        </div>
+                        @if (Err("PlayedBefore") is string e7) { <span class="r-error">@e7</span> }
+                    </div>
+                }
+
+                <hr class="form-divider" />
+
+                <div class="r-row">
+                    <div class="r-field">
+                        <label class="r-label" for="contactNo">Contact number (10-digit mobile)<span class="req">*</span></label>
+                        <input id="contactNo" name="Input.ContactNo" type="tel" inputmode="numeric"
+                               class="r-input @(Err("ContactNo") is not null ? "invalid" : "")"
+                               value="@Model.Input.ContactNo" maxlength="15" required data-draft="contactNo" placeholder="e.g. 9876543210" />
+                        <span class="r-hint">Spaces, +91, or leading 0 are cleaned automatically.</span>
+                        @if (Err("ContactNo") is string e8) { <span class="r-error">@e8</span> }
+                    </div>
+
+                    <div class="r-field">
+                        <label class="r-label" for="cityInput">City<span class="req">*</span></label>
+                        <input id="cityInput" name="Input.Taluka" type="text"
+                               class="r-input @(Err("Taluka") is not null ? "invalid" : "")"
+                               value="@Model.Input.Taluka" maxlength="100" required data-draft="city" placeholder="Enter your city" />
+                        @if (Err("Taluka") is string e2) { <span class="r-error">@e2</span> }
+                    </div>
+                </div>
+
+                <div class="r-field">
+                    <span class="r-label">Do you have a CricHeroes account?<span class="req">*</span></span>
+                    <div class="yn-group">
+                        <label class="yn-option" for="cricYes">
+                            <input id="cricYes" type="radio" name="Input.HasCricHeroes" value="true" @(Model.Input.HasCricHeroes ? "checked" : "") data-draft="hasCricHeroes" />
+                            <span class="yn-btn">Yes</span>
+                        </label>
+                        <label class="yn-option" for="cricNo">
+                            <input id="cricNo" type="radio" name="Input.HasCricHeroes" value="false" @(!Model.Input.HasCricHeroes ? "checked" : "") data-draft="hasCricHeroes" />
+                            <span class="yn-btn">No</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="r-field conditional-block @(!Model.Input.HasCricHeroes ? "is-hidden" : "")" id="cricMobileWrap">
+                    <label class="r-label" for="cricMobile">CricHeroes registered mobile number<span class="req">*</span></label>
+                    <input id="cricMobile" name="Input.CricHeroesMobile" type="tel" inputmode="numeric"
+                           class="r-input @(Err("CricHeroesMobile") is not null ? "invalid" : "")"
+                           value="@Model.Input.CricHeroesMobile" maxlength="15" data-draft="cricMobile" placeholder="10-digit mobile linked to CricHeroes" />
+                    @if (Err("CricHeroesMobile") is string e9) { <span class="r-error">@e9</span> }
+                </div>
+
+                <div class="r-field">
+                    <label class="r-label" for="achievements">Achievements (optional)</label>
+                    <textarea id="achievements" name="Input.Achievements" class="r-textarea @(Err("Achievements") is not null ? "invalid" : "")"
+                              maxlength="1000" data-draft="achievements" placeholder="Best bowling/batting figures, tournaments won, awards...">@Model.Input.Achievements</textarea>
+                    @if (Err("Achievements") is string e10) { <span class="r-error">@e10</span> }
+                </div>
+
+                <div class="r-field">
+                    <label class="r-label" for="address">Full address<span class="req">*</span></label>
+                    <textarea id="address" name="Input.Address" class="r-textarea @(Err("Address") is not null ? "invalid" : "")"
+                              maxlength="300" required data-draft="address" placeholder="House/lane, landmark, city, pin code">@Model.Input.Address</textarea>
+                    @if (Err("Address") is string e11) { <span class="r-error">@e11</span> }
+                </div>
+
+                <hr class="form-divider" />
+
+                <div class="jersey-preview" aria-live="polite" aria-label="Live jersey back preview">
+                    <div class="jersey-shirt" id="jerseyShirt">
+                        <div class="jersey-collar"></div>
+                        <div class="jersey-name" id="jerseyNamePreview">YOUR NAME</div>
+                        <div class="jersey-number" id="jerseyNumPreview">07</div>
+                        <span class="jersey-size-tag" id="jerseySizePreview">SIZE M</span>
+                    </div>
+                </div>
+
+                <div class="r-row">
+                    <div class="r-field">
+                        <label class="r-label" for="tshirtNameInput">Name on T-shirt back<span class="req">*</span></label>
+                        <input id="tshirtNameInput" name="Input.TshirtName" type="text"
+                               class="r-input @(Err("TshirtName") is not null ? "invalid" : "")"
+                               value="@Model.Input.TshirtName" maxlength="15" required data-draft="tshirtName" placeholder="e.g. R. PATIL" />
+                        <span class="r-hint">2–15 chars: English letters, spaces, dots. Printed UPPERCASE.</span>
+                        @if (Err("TshirtName") is string e12) { <span class="r-error">@e12</span> }
+                    </div>
+
+                    <div class="r-field">
+                        <label class="r-label" for="tshirtNumInput">Number on T-shirt back<span class="req">*</span></label>
+                        <input id="tshirtNumInput" name="Input.TshirtNumber" type="number" min="0" max="999" inputmode="numeric"
+                               class="r-input @(Err("TshirtNumber") is not null ? "invalid" : "")"
+                               value="@Model.Input.TshirtNumber" required data-draft="tshirtNum" placeholder="0 – 999" />
+                        @if (Err("TshirtNumber") is string e13) { <span class="r-error">@e13</span> }
+                    </div>
+                </div>
+
+                <div class="r-row">
+                    <div class="r-field">
+                        <label class="r-label" for="tshirtSizeInput">T-shirt size<span class="req">*</span></label>
+                        <select id="tshirtSizeInput" name="Input.TshirtSize"
+                                class="r-select @(Err("TshirtSize") is not null ? "invalid" : "")"
+                                required data-draft="tshirtSize">
+                            <option value="">Select size</option>
+                            @foreach (var sz in Model.TshirtSizes)
+                            {
+                                var selected = string.Equals(Model.Input.TshirtSize, sz, StringComparison.Ordinal);
+                                <option value="@sz" selected="@(selected ? "selected" : null)">@sz</option>
+                            }
+                        </select>
+                        @if (Err("TshirtSize") is string e14) { <span class="r-error">@e14</span> }
+                    </div>
+
+                    <div class="r-field">
+                        <label class="r-label" for="waistInput">Lower waist size (inches)<span class="req">*</span></label>
+                        <input id="waistInput" name="Input.LowerWaistSize" type="number" min="20" max="60" step="0.5" inputmode="decimal"
+                               class="r-input @(Err("LowerWaistSize") is not null ? "invalid" : "")"
+                               value="@Model.Input.LowerWaistSize" required data-draft="waist" placeholder="20 – 60" />
+                        @if (Err("LowerWaistSize") is string e15) { <span class="r-error">@e15</span> }
+                    </div>
+                </div>
+
+                <div class="r-field">
+                    <label class="r-label" for="lowerHeightInput">Lower length / height (inches)<span class="req">*</span></label>
+                    <input id="lowerHeightInput" name="Input.LowerHeight" type="number" min="25" max="50" step="0.5" inputmode="decimal"
+                           class="r-input @(Err("LowerHeight") is not null ? "invalid" : "")"
+                           value="@Model.Input.LowerHeight" required data-draft="lowerHeight" placeholder="25 – 50" />
+                    @if (Err("LowerHeight") is string e16) { <span class="r-error">@e16</span> }
+                </div>
+
+                <hr class="form-divider" />
+
+                <div class="r-field">
+                    <label class="r-label" for="photoInput">Player photo<span class="req">*</span></label>
+                    <div class="upload-zone">
+                        <input id="photoInput" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/*" capture="user" required />
+                        <span class="r-hint">Clear face photo (JPG, PNG, WEBP · max 3 MB). Auto-resized to save mobile data &amp; strip GPS location.</span>
+                        <div class="photo-preview-wrap">
+                            <img id="photoPreviewImg" class="photo-preview-img" alt="Selected player photo preview" hidden />
+                            <span id="photoNote" class="compress-note" hidden></span>
+                        </div>
+                    </div>
+                    @if (Err("Photo") is string e17) { <span class="r-error">@e17</span> }
+                </div>
+
+                @if (Model.IdDocMode != IdDocMode.Off)
+                {
+                    var isReq = Model.IdDocMode == IdDocMode.Required;
+                    <div class="r-field">
+                        <label class="r-label" for="idDocInput">
+                            @Model.IdDocLabel @if (isReq) { <span class="req">*</span> } else { <span class="r-hint">(optional)</span> }
+                        </label>
+                        <div class="upload-zone">
+                            <input id="idDocInput" name="idDoc" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" @(isReq ? "required" : "") />
+                            <span class="r-hint">JPG, PNG, WEBP, or PDF · max 5 MB. Stored privately and visible only to the tournament admin.</span>
+                            <span id="idDocNote" class="compress-note" hidden></span>
+                        </div>
+                        @if (Err("IdDoc") is string e18) { <span class="r-error">@e18</span> }
+                    </div>
+                }
+
+                <div class="r-field">
+                    <label class="consent-box" for="consentInput">
+                        <input id="consentInput" name="Input.ConsentGiven" type="checkbox" value="true" @(Model.Input.ConsentGiven ? "checked" : "") required />
+                        <span class="consent-text">
+                            I agree that my details and uploaded documents are collected only for tournament registration and verification, and may be deleted after the tournament.
+                        </span>
+                    </label>
+                    @if (Err("ConsentGiven") is string e19) { <span class="r-error">@e19</span> }
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">Submit Registration</button>
+                <div class="draft-bar">Your typed answers are auto-saved on this phone until submitted (files &amp; consent are never stored).</div>
+            </section>
+        </form>
+    </main>
+
+    <footer class="reg-footer">
+        <strong>CricEntry</strong> by <strong>SK Solutions</strong> &middot; All times in IST (UTC+05:30)<br />
+        Developed by <strong>SK FASIUDDIN</strong>
+    </footer>
+
+    <script src="~/js/public-reg.js" asp-append-version="true"></script>
+</body>
+</html>

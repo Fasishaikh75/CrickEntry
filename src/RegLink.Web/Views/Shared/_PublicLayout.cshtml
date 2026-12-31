@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CricEntry | SK Solutions</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="public-header">
+        <a class="brand brand-logo-pill" asp-area="" asp-controller="Home" asp-action="Index">
+            <img class="brand-logo-svg" src="~/images/sk-solutions-logo.png" alt="SK Solutions - CricEntry" />
+        </a>
+    </header>
+    <main class="public-container">
+        @RenderBody()
+    </main>
+    <footer class="footer">
+        <div class="footer-inner">
+            <span class="footer-brand"><img class="footer-mark" src="~/images/sk-solutions-icon.png" alt="" aria-hidden="true" /> &copy; 2026 SK Solutions &middot; CricEntry</span>
+            <span class="dev-credit">Developed by <strong>SK FASIUDDIN</strong></span>
+        </div>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

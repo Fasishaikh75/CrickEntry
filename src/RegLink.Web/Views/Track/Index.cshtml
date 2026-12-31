@@ -1,0 +1,181 @@
+@model RegLink.Web.Models.TrackStatusViewModel
+@using RegLink.Domain.Enums
+@{
+    Layout = null;
+    var isScoped = !string.IsNullOrWhiteSpace(Model.Slug);
+    var formAction = isScoped ? $"/r/{Model.Slug}/status" : "/track";
+    var pageTitle = isScoped ? $"Track Status - {Model.ScopedTournamentName}" : "Track Registration Status";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@pageTitle | CricEntry</title>
+    <link rel="icon" type="image/png" href="~/images/sk-solutions-icon.png" />
+    <link rel="stylesheet" href="~/css/public-reg.css" asp-append-version="true" />
+</head>
+<body class="reg-body">
+    <header class="hero-stage">
+        <div class="hero-inner">
+            <div class="hero-topbar">
+                <a class="hero-brand hero-brand-link" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="hero-brand-badge"><img class="hero-brand-img" src="~/images/sk-solutions-icon.png" alt="SK Solutions" /></span>
+                    <span class="hero-brand-text">
+                        <span class="hero-brand-name">CricEntry</span>
+                        <span class="hero-brand-sub">by SK Solutions</span>
+                    </span>
+                </a>
+                <span class="live-pill">STATUS TRACKER</span>
+            </div>
+
+            @if (isScoped && Model.ScopedHasBanner)
+            {
+                <div class="hero-banner-wrap">
+                    <img class="hero-banner" src="/r/@Model.Slug/banner" alt="@Model.ScopedTournamentName logo" />
+                </div>
+            }
+
+            <h1 class="hero-tournament">@(isScoped ? Model.ScopedTournamentName : "Track Your Registration")</h1>
+            <p class="hero-link-title">
+                @(isScoped ? Model.ScopedLinkTitle : "Check approval status, jersey details & live auction update")
+            </p>
+        </div>
+    </header>
+
+    <main class="reg-main">
+        <section class="reg-card delay-1">
+            <h2 class="section-title">Find Your Entry</h2>
+            <p class="details-text track-intro">Enter both your Registration Number and your 10-digit registered mobile number to keep your details private.</p>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+            {
+                <div class="banner-error" role="alert">@Model.ErrorMessage</div>
+            }
+
+            <form method="post" action="@formAction" class="track-form" novalidate>
+                @Html.AntiForgeryToken()
+
+                <div class="form-row">
+                    <div class="field">
+                        <label for="registrationCode">Registration Number <span class="req">*</span></label>
+                        <input id="registrationCode"
+                               name="registrationCode"
+                               type="text"
+                               value="@Model.RegistrationCode"
+                               placeholder="e.g. REG-0001"
+                               autocomplete="off"
+                               required />
+                    </div>
+
+                    <div class="field">
+                        <label for="mobileNumber">Registered Mobile Number <span class="req">*</span></label>
+                        <input id="mobileNumber"
+                               name="mobileNumber"
+                               type="tel"
+                               inputmode="numeric"
+                               maxlength="14"
+                               value="@Model.MobileNumber"
+                               placeholder="10-digit mobile number"
+                               autocomplete="tel"
+                               required />
+                    </div>
+                </div>
+
+                <div class="track-actions">
+                    <button type="submit" class="btn-submit">Check Status</button>
+                    @if (isScoped)
+                    {
+                        <a class="track-alt-link" href="/r/@Model.Slug">&larr; Back to Registration Form</a>
+                    }
+                    else
+                    {
+                        <a class="track-alt-link" asp-area="" asp-controller="Home" asp-action="Index">&larr; Back to Home</a>
+                    }
+                </div>
+            </form>
+        </section>
+
+        @if (Model.Results.Count > 0)
+        {
+            @foreach (var card in Model.Results)
+            {
+                var (statusLabel, statusClass, statusNote) = card.Status switch
+                {
+                    RegistrationStatus.Approved => ("APPROVED", "tstatus-approved", "Your registration has been verified and confirmed by the organiser."),
+                    RegistrationStatus.Rejected => ("REJECTED", "tstatus-rejected", "Your registration was not approved. Please contact the organiser."),
+                    _ => ("PENDING REVIEW", "tstatus-pending", "Your registration is received and waiting for organiser approval.")
+                };
+
+                <section class="reg-card track-result-card delay-1">
+                    <div class="track-result-head">
+                        <div>
+                            <div class="ticket-label">Registration Number</div>
+                            <div class="track-reg-code">@card.RegistrationCode</div>
+                        </div>
+                        <span class="tstatus-chip @statusClass">@statusLabel</span>
+                    </div>
+
+                    <p class="track-note">@statusNote</p>
+
+                    @if (!string.IsNullOrWhiteSpace(card.ReviewReason))
+                    {
+                        <div class="track-reason">
+                            <strong>Organiser Note:</strong> @card.ReviewReason
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(card.AuctionBadge))
+                    {
+                        <div class="track-auction track-auction-@card.AuctionTone">
+                            <span class="track-auc-badge">@card.AuctionBadge</span>
+                            <span class="track-auc-detail">@card.AuctionDetail</span>
+                        </div>
+                    }
+
+                    <dl class="track-grid">
+                        <div>
+                            <dt>Player Name</dt>
+                            <dd>@card.PlayerName</dd>
+                        </div>
+                        <div>
+                            <dt>Role</dt>
+                            <dd>@card.PlayerRole</dd>
+                        </div>
+                        <div>
+                            <dt>Category</dt>
+                            <dd>@card.AgeCategory</dd>
+                        </div>
+                        <div>
+                            <dt>Jersey</dt>
+                            <dd>@card.JerseySummary</dd>
+                        </div>
+                        <div>
+                            <dt>Tournament</dt>
+                            <dd>@card.TournamentName@(card.EditionNumber > 1 ? $" (Edition {card.EditionNumber})" : "")</dd>
+                        </div>
+                        <div>
+                            <dt>Venue</dt>
+                            <dd>@card.Venue</dd>
+                        </div>
+                        <div>
+                            <dt>Submitted</dt>
+                            <dd>@card.SubmittedIst</dd>
+                        </div>
+                    </dl>
+
+                    <div class="track-result-actions no-print">
+                        <button type="button" class="btn-outline" data-print-page="true">Print / Save Slip</button>
+                    </div>
+                </section>
+            }
+        }
+    </main>
+
+    <footer class="reg-footer">
+        <strong>CricEntry</strong> by <strong>SK Solutions</strong> &middot; All times in IST (UTC+05:30)<br />
+        Developed by <strong>SK FASIUDDIN</strong>
+    </footer>
+    <script src="~/js/public-reg.js" asp-append-version="true"></script>
+</body>
+</html>
