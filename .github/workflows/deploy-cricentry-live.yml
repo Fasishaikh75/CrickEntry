@@ -16,7 +16,7 @@ jobs:
           dotnet-version: "8.0.x"
 
       - name: Restore and publish
-        run: dotnet publish src/RegLink.Web/RegLink.Web.csproj -c Release -r win-x64 --self-contained true -o ./publish
+        run: dotnet publish src/RegLink.Web/RegLink.Web.csproj -c Release -r win-x86 --self-contained true -o ./publish
 
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
