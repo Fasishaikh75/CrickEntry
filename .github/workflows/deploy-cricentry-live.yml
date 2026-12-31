@@ -3,20 +3,26 @@ name: Deploy RegLink.Web to Azure
 on:
   push:
     branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup .NET 8
+      - name: Setup .NET 8 SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
 
       - name: Clean local publish folder
-        run: if exist .\publish rmdir /s /q .\publish
+        shell: pwsh
+        run: |
+          if (Test-Path .\publish) {
+            Remove-Item -Path .\publish -Recurse -Force
+          }
 
       - name: Restore and publish (win-x86)
         run: dotnet publish src/RegLink.Web/RegLink.Web.csproj -c Release -r win-x86 --self-contained true -o ./publish
