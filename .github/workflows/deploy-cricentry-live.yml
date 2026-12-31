@@ -15,7 +15,10 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Restore and publish
+      - name: Clean local publish folder
+        run: if exist .\publish rmdir /s /q .\publish
+
+      - name: Restore and publish (win-x86)
         run: dotnet publish src/RegLink.Web/RegLink.Web.csproj -c Release -r win-x86 --self-contained true -o ./publish
 
       - name: Deploy to Azure Web App
